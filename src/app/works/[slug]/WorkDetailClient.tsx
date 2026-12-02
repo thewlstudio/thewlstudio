@@ -3,6 +3,7 @@
 import { usePublicMotion } from "@/hooks/usePublicMotion";
 
 import { motion, Variants } from "motion/react";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WorkRichText from "@/components/WorkRichText";
@@ -20,31 +21,31 @@ export function AudioPlayerBlock({ block }: { block: AudioBlock }) {
     if (!source) return null;
 
     return (
-        <div role="group" aria-label={`${block.title || '오디오'} 재생기`} className="w-full max-w-sm mx-auto my-16 px-6 flex flex-col items-center justify-center space-y-4">
+        <div role="group" aria-label={`${block.title || '오디오'} 재생기`} className="w-full max-w-md mx-auto my-12 p-5 sm:p-6 bg-[#f8f8f6] border border-black/15 flex flex-col items-center justify-center space-y-4">
             <audio ref={audioRef} src={source} preload="metadata" />
 
-            <div className="w-full flex items-center justify-between space-x-5">
+            <div className="w-full flex items-center justify-between space-x-4">
                 <button
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? "일시정지" : isLoading ? "재생 취소" : "재생"}
-                    className="w-12 h-12 flex shrink-0 items-center justify-center bg-black text-white hover:bg-neutral-800 transition-colors"
+                    className="w-12 h-12 flex shrink-0 items-center justify-center bg-black text-white hover:bg-neutral-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
-                    {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-1" />}
+                    {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
                 </button>
 
                 <div className="flex-grow flex flex-col overflow-hidden">
-                    <span className="text-sm font-bold tracking-widest text-[#222] truncate uppercase">
+                    <span className="text-sm font-bold tracking-wider text-[#111] truncate uppercase">
                         {block.title}
                     </span>
-                    <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-widest mt-1 truncate">
+                    <span className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest mt-0.5 truncate">
                         {block.artist}
                     </span>
                 </div>
             </div>
 
-            <div className="w-full relative h-6 mt-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black">
-                <div aria-hidden="true" className="absolute top-1/2 -translate-y-1/2 left-0 w-full h-[2px] bg-neutral-200">
+            <div className="w-full relative h-6 mt-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black">
+                <div aria-hidden="true" className="absolute top-1/2 -translate-y-1/2 left-0 w-full h-[2px] bg-black/15">
                     <div
                         className="absolute top-0 left-0 h-full bg-black transition-all duration-100 ease-linear"
                         style={{ width: `${progress}%` }}
@@ -81,7 +82,18 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
         <main id="main-content" className="relative bg-white min-h-screen w-full overflow-hidden text-black font-sans [overflow-wrap:anywhere]">
             <Header />
 
-            <section className="pt-40 pb-0 px-4 flex flex-col items-center justify-center">
+            <section className="pt-32 md:pt-40 pb-0 px-6 flex flex-col items-center justify-center">
+                {/* Back to Archive */}
+                <div className="w-full max-w-4xl mb-10 flex justify-start">
+                    <Link
+                        href="/works"
+                        className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.22em] text-neutral-500 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                    >
+                        <span aria-hidden="true">←</span>
+                        All Works
+                    </Link>
+                </div>
+
                 {/* Title Area */}
                 <motion.div data-public-motion
                     id="page-title" tabIndex={-1} data-page-path={path ?? publicDetailPath('works', initialWork.slug) ?? undefined}
@@ -91,15 +103,15 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                     transition={transitionFor({ duration: 0.8 })}
                     className="text-center mb-8 flex flex-col items-center"
                 >
-                    <p className="text-sm md:text-3xl font-black uppercase tracking-widest text-[#222]">
+                    <p className="text-sm md:text-2xl font-black uppercase tracking-widest text-[#222]">
                         {artist}
                     </p>
                     {instagramId && (
-                        <a href={instagramHref ?? undefined} target={instagramHref ? "_blank" : undefined} rel="noopener noreferrer" className="mt-2 text-xs md:text-sm font-bold text-neutral-500 hover:text-neutral-800 transition-colors tracking-widest">
+                        <a href={instagramHref ?? undefined} target={instagramHref ? "_blank" : undefined} rel="noopener noreferrer" className="mt-2 text-xs md:text-sm font-mono font-bold text-neutral-500 hover:text-black transition-colors tracking-wider">
                             {instagramId}
                         </a>
                     )}
-                    <h1 className="text-2xl md:text-5xl font-black mt-4 tracking-tighter text-black break-keep">
+                    <h1 className="text-3xl md:text-5xl font-black mt-4 tracking-tighter text-black break-keep text-balance">
                         {title}
                     </h1>
                 </motion.div>
@@ -110,10 +122,10 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                     aria-label={youtubeHref ? `${title} 영상 보기` : undefined}
                     target={youtubeHref ? "_blank" : undefined}
                     rel="noopener noreferrer"
-                    initial={{ opacity: 0, scale: 0.95 }}
+                    initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={transitionFor({ duration: 1, delay: 0.2 })}
-                    className={`group relative block w-full max-w-sm aspect-square shadow-2xl overflow-hidden mb-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black ${!youtubeHref ? 'cursor-default' : ''}`}
+                    transition={transitionFor({ duration: 0.9, delay: 0.15 })}
+                    className={`group relative block w-full max-w-sm aspect-square border border-black/10 shadow-xl overflow-hidden mb-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black ${!youtubeHref ? 'cursor-default' : ''}`}
                 >
                     {imageUrl ? (
                         <Image
@@ -129,24 +141,41 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                         <div className="w-full h-full bg-neutral-100" />
                     )}
                     {youtubeHref && (
-                        <div aria-hidden="true" className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                            <div className="relative w-10 h-10">
-                                <div className="absolute inset-y-0 left-1/2 w-[1px] bg-white -translate-x-1/2"></div>
-                                <div className="absolute inset-x-0 top-1/2 h-[1px] bg-white -translate-y-1/2"></div>
-                            </div>
+                        <div aria-hidden="true" className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-3 text-white">
+                            <span className="w-12 h-12 border border-white/80 flex items-center justify-center">
+                                <Play size={18} fill="currentColor" className="ml-0.5" />
+                            </span>
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.25em]">
+                                Watch Video ↗
+                            </span>
                         </div>
                     )}
                 </motion.a>
 
-                {/* Release Info */}
+                {/* Release Info & Direct Listen CTA */}
                 <motion.div data-public-motion
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={transitionFor({ duration: 1, delay: 0.4 })}
-                    className="text-center text-[10px] md:text-sm text-neutral-500 mb-12 font-bold md:font-normal uppercase tracking-widest"
+                    transition={transitionFor({ duration: 0.8, delay: 0.3 })}
+                    className="text-center text-xs text-neutral-500 mb-12 font-mono uppercase tracking-[0.22em] space-y-4"
                 >
-                    <p>Release Date</p>
-                    <p>{releaseDate}</p>
+                    <div>
+                        <p className="text-[10px] text-neutral-400">Release Date</p>
+                        <p className="mt-1 font-semibold text-neutral-700 tabular-nums">{releaseDate}</p>
+                    </div>
+                    {youtubeHref && (
+                        <div>
+                            <a
+                                href={youtubeHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2.5 px-6 py-2.5 border border-black text-black hover:bg-black hover:text-white text-[11px] font-sans font-bold uppercase tracking-[0.2em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                            >
+                                <Play size={12} fill="currentColor" aria-hidden="true" />
+                                Watch on YouTube ↗
+                            </a>
+                        </div>
+                    )}
                 </motion.div>
             </section>
 
@@ -306,8 +335,16 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                     }
                 })}
 
-                {/* Optional Bottom Spacer */}
-                <div className="h-16 md:h-24 w-full"></div>
+                {/* Bottom Return Navigation */}
+                <div className="w-full max-w-4xl mx-auto px-6 pt-12 pb-20 border-t border-black/10 flex justify-center">
+                    <Link
+                        href="/works"
+                        className="inline-flex items-center gap-3 px-8 py-3.5 border border-black/20 text-xs font-bold uppercase tracking-[0.22em] text-black hover:bg-black hover:text-white hover:border-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                    >
+                        <span aria-hidden="true">←</span>
+                        Back to Works
+                    </Link>
+                </div>
             </motion.div>
 
             <Footer />

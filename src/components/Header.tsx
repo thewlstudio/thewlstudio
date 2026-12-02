@@ -70,9 +70,17 @@ function MenuIcon({ isOpen }: { isOpen: boolean }) {
     );
 }
 
+const DESKTOP_NAV_ITEMS = [
+    { href: "/studio", label: "STUDIO", match: (p: string) => p.startsWith("/studio") },
+    { href: "/works", label: "WORKS", match: (p: string) => p.startsWith("/works") },
+    { href: "/crew", label: "CREW", match: (p: string) => p.startsWith("/crew") },
+    { href: "/class", label: "CLASS", match: (p: string) => p.startsWith("/class") },
+    { href: "/contact", label: "CONTACT", match: (p: string) => p === "/contact" },
+] as const;
+
 export default function Header() {
     const { transitionFor } = usePublicMotion();
-    const { instagramUrl } = useSiteSettings();
+    const { instagramUrl, naverReservationUrl, addressKo, phone } = useSiteSettings();
     const [isScrolled, setIsScrolled] = useState(false);
     // isMenuOpen: 오버레이의 열림/닫힘 "목표 상태" — AnimatePresence가 이 값을 보고
     // 진입/퇴장 애니메이션을 재생한다. 닫을 때는 즉시 false가 된다(0.6초 퇴장
@@ -112,23 +120,35 @@ export default function Header() {
     // 판단하기 위해 useSyncExternalStore로 클라이언트 여부를 읽는다
     const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-    // Determine if the current page should have a dark header text (light background pages)
-    const isLightThemePage = pathname.startsWith("/class") || pathname.startsWith("/works") || pathname === "/contact" || pathname.startsWith("/crew");
-    const headerTextColor = isLightThemePage ? "text-black" : "text-white mix-blend-difference";
+    // Determine if the current page should have dark header text (light background pages).
+    // /crew/[slug]는 상단 프로필 히어로가 bg-black이므로 /crew 목록만 라이트 테마로 처리한다.
+    const isLightThemePage =
+        pathname.startsWith("/class") ||
+        pathname.startsWith("/works") ||
+        pathname === "/contact" ||
+        pathname === "/crew";
+    const headerTextColor = isLightThemePage ? "text-black" : "text-white";
+    const navMutedColor = isLightThemePage
+        ? "text-neutral-600 hover:text-black"
+        : "text-neutral-300 hover:text-white";
+    const navActiveBorder = isLightThemePage ? "border-black text-black" : "border-white text-white";
 
     useEffect(() => {
         const handleScroll = () => {
             setIsScrolled(window.scrollY > 50);
         };
         const cancelPendingNavigation = () => { pendingNavigation.current = null; };
+        handleScroll();
         // passive: 스크롤 성능 저하 방지 (preventDefault를 쓰지 않으므로 안전)
         window.addEventListener("scroll", handleScroll, { passive: true });
+        window.addEventListener("hashchange", handleScroll);
         window.addEventListener("popstate", cancelPendingNavigation);
         return () => {
             window.removeEventListener("scroll", handleScroll);
+            window.removeEventListener("hashchange", handleScroll);
             window.removeEventListener("popstate", cancelPendingNavigation);
         };
-    }, []);
+    }, [pathname]);
 
     // 배경 스크롤 잠금은 Preloader·클래스 모달과 공유하는 useBodyScrollLock이
     // 담당한다 (여러 UI가 각자 body.style.overflow를 직접 건드리면, 하나가
@@ -158,12 +178,14 @@ export default function Header() {
     return (
         <>
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? (isLightThemePage ? "bg-white/90 shadow-sm" : "bg-black/90") + " backdrop-blur-md py-4" : "bg-transparent py-6"
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
+                    ? (isLightThemePage ? "bg-white/90 border-b border-black/10" : "bg-black/90 border-b border-white/10") + " backdrop-blur-md py-4"
+                    : "bg-transparent py-6"
                     }`}
             >
-                <nav aria-label="메인 내비게이션" className="container mx-auto px-6 lg:px-12 flex justify-between items-center">
+                <nav aria-label="메인 내비게이션" className="container mx-auto px-6 lg:px-12 flex justify-between items-center gap-6">
                     {/* Logo */}
-                    <div className="z-50 relative">
+                    <div className="z-50 relative shrink-0">
                         <Link href="/" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current rounded-sm">
                             <span className={`text-xl min-[360px]:text-2xl font-black uppercase tracking-tighter whitespace-nowrap hover:opacity-80 transition-opacity block ${headerTextColor}`}>
                                 {SITE_NAME}
@@ -171,10 +193,43 @@ export default function Header() {
                         </Link>
                     </div>
 
+                    {/* Desktop Inline Navigation */}
+                    <ul className="hidden lg:flex items-center gap-8 xl:gap-10">
+                        {DESKTOP_NAV_ITEMS.map((item) => {
+                            const active = item.match(pathname);
+                            return (
+                                <li key={item.href}>
+                                    <Link
+                                        href={item.href}
+                                        aria-current={active ? "page" : undefined}
+                                        className={`inline-block py-1 text-xs font-bold uppercase tracking-[0.22em] transition-colors border-b-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current rounded-sm ${active
+                                            ? navActiveBorder
+                                            : `border-transparent ${navMutedColor}`
+                                            }`}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+
                     {/* Right Controls */}
-                    <div className="flex items-center gap-6 md:gap-8">
+                    <div className="flex items-center gap-6 md:gap-8 shrink-0">
+                        <a
+                            href={naverReservationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`hidden xl:inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${isLightThemePage
+                                ? "border-black/25 text-black hover:bg-black hover:text-white"
+                                : "border-white/30 text-white hover:bg-white hover:text-black"
+                                }`}
+                        >
+                            BOOKING
+                            <span aria-hidden="true">↗</span>
+                        </a>
                         <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={`hidden md:block hover:opacity-60 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current rounded-sm ${isMenuOpen ? "text-white" : headerTextColor}`}>
-                            <Instagram strokeWidth={1.5} size={24} />
+                            <Instagram strokeWidth={1.5} size={22} />
                         </a>
                         <button
                             type="button"
@@ -313,6 +368,38 @@ export default function Header() {
                                             <span className="text-xl md:text-2xl font-bold text-white group-hover:text-neutral-400 transition-colors uppercase tracking-widest whitespace-nowrap">CLASS</span>
                                         </Link>
                                     </div>
+                                </div>
+                            </motion.div>
+
+                            {/* Overlay Footer Info Strip */}
+                            <motion.div data-public-motion
+                                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={transitionFor({ delay: 0.7 })}
+                                className="w-full max-w-7xl mx-auto mt-16 pt-8 border-t border-white/15 flex flex-col md:flex-row md:items-end justify-between gap-6 text-xs text-neutral-400"
+                            >
+                                <div className="space-y-1.5">
+                                    <p className="font-bold tracking-[0.2em] uppercase text-neutral-500 text-[10px]">LOCATION</p>
+                                    <p className="text-neutral-300 break-keep">{addressKo}</p>
+                                    <a href={`tel:${phone}`} className="inline-block font-mono text-neutral-400 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm">
+                                        {phone}
+                                    </a>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-6">
+                                    <a
+                                        href={instagramUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold uppercase tracking-[0.2em] text-neutral-300 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm"
+                                    >
+                                        Instagram ↗
+                                    </a>
+                                    <a
+                                        href={naverReservationUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black font-bold uppercase tracking-[0.2em] hover:bg-neutral-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    >
+                                        공간 · 레슨 예약 ↗
+                                    </a>
                                 </div>
                             </motion.div>
                         </motion.div>

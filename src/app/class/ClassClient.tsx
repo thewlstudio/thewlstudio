@@ -170,11 +170,11 @@ export default function ClassClient({ initialInstructors }: { initialInstructors
                         initialInstructors.map((cls, index) => (
                             <motion.li data-public-motion
                                 key={cls._id || index}
-                                initial={{ opacity: 0, y: 30 }}
+                                initial={{ opacity: 0, y: 16 }}
                                 whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                transition={transitionFor({ duration: 0.6, delay: Math.min(index * 0.1, 0.5) })}
-                                className="group border-b border-black/10 relative overflow-hidden bg-white hover:bg-neutral-50 transition-colors duration-700 list-none"
+                                viewport={{ once: true, amount: 0.05 }}
+                                transition={transitionFor({ duration: 0.45, delay: Math.min(index * 0.05, 0.25) })}
+                                className="group border-b border-black/10 relative overflow-hidden bg-white hover:bg-[#f8f8f6] transition-colors duration-300 list-none"
                             >
                             <button
                                 type="button"
@@ -185,55 +185,44 @@ export default function ClassClient({ initialInstructors }: { initialInstructors
                                 className="relative block w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black"
                                 onClick={(e) => openModal(cls, e.currentTarget)}
                             >
-                                {/* Atmospheric Background Image (Right side - Using Instructor's Photo) */}
-                                <span
-                                    className="absolute top-0 right-0 w-full md:w-2/3 h-full z-0 opacity-15 group-hover:opacity-30 transition-opacity duration-1000 pointer-events-none overflow-hidden"
-                                    style={{ WebkitMaskImage: 'linear-gradient(to left, black 20%, transparent 80%)', maskImage: 'linear-gradient(to left, black 20%, transparent 80%)' }}
-                                >
-                                    {cls.bgImage && (
-                                        <Image
-                                            src={urlFor(cls.bgImage).url()}
-                                            alt=""
-                                            fill
-                                            sizes="(max-width: 768px) 100vw, 50vw"
-                                            className="object-cover object-right-bottom filter grayscale mix-blend-multiply"
-                                        />
-                                    )}
-                                </span>
+                                <span className="py-7 md:py-9 px-4 md:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 relative z-10 w-full">
 
-                                <span className="py-8 md:py-12 px-4 md:px-8 flex flex-col md:flex-row md:items-center justify-between relative z-10 w-full">
-
-                                    {/* Left Content */}
-                                    <span className="flex flex-col md:flex-row items-center md:items-center w-full relative text-center md:text-left">
-                                        <span
-                                            className="block w-32 sm:w-40 md:w-28 aspect-[3/4] rounded-sm overflow-hidden bg-neutral-100 flex-shrink-0 relative group cursor-pointer border-[3px] border-white shadow-md z-20 mb-6 md:mb-0 md:mr-10"
-                                        >
+                                    {/* Left Portrait + Class Info */}
+                                    <span className="flex flex-col sm:flex-row items-center sm:items-center gap-5 sm:gap-8 w-full relative text-center sm:text-left">
+                                        <span className="block w-24 sm:w-24 md:w-28 aspect-[3/4] overflow-hidden bg-neutral-100 flex-shrink-0 relative border border-black/10">
                                             {cls.image && (
                                                 <Image
                                                     src={urlFor(cls.image).url()}
                                                     alt=""
                                                     fill
-                                                    className={`object-cover ${cls.imagePosition || 'object-center'} filter grayscale group-hover:grayscale-0 transition-all duration-700 mix-blend-multiply`}
-                                                    sizes="(min-width: 768px) 112px, (min-width: 640px) 160px, 128px"
+                                                    className={`object-cover ${cls.imagePosition || 'object-center'} filter grayscale group-hover:grayscale-0 transition-all duration-500`}
+                                                    sizes="(min-width: 768px) 112px, 96px"
                                                 />
                                             )}
                                         </span>
 
                                         {/* Info */}
-                                        <span className="flex flex-col flex-grow z-10 relative md:ml-0 md:items-start items-center">
-                                            <span className="flex flex-col md:flex-row md:items-baseline mb-1 md:mb-2">
-                                                <span className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tighter md:mr-6 group-hover:text-black text-neutral-800 transition-colors uppercase">
-                                                    {cls.category}
-                                                </span>
-                                            </span>
-                                            <span className="text-neutral-600 font-semibold text-sm md:text-lg tracking-wide">
+                                        <span className="flex flex-col flex-grow min-w-0 sm:items-start items-center">
+                                            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500 mb-1.5">
                                                 Inst. {cls.instructorName}
                                             </span>
+                                            <span className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter group-hover:text-black text-neutral-900 transition-colors uppercase">
+                                                {cls.category}
+                                            </span>
+                                            {cls.subtitle && (
+                                                <span className="mt-2 text-xs sm:text-sm text-neutral-600 font-normal line-clamp-1 break-keep">
+                                                    {cls.subtitle}
+                                                </span>
+                                            )}
                                         </span>
 
-                                        {/* Arrow */}
-                                        <span aria-hidden="true" className="absolute right-0 top-1/2 -translate-y-1/2 md:translate-y-0 md:top-auto md:relative opacity-0 -translate-x-4 group-hover:opacity-100 motion-safe:group-hover:translate-x-0 transition-all duration-500 hidden md:block text-neutral-500">
-                                            <span className="text-4xl font-light">→</span>
+                                        {/* Persistent Detail Affordance (Visible on Desktop & Mobile) */}
+                                        <span
+                                            aria-hidden="true"
+                                            className="shrink-0 inline-flex items-center gap-2 px-4 py-2 border border-black/15 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-neutral-700 group-hover:bg-black group-hover:text-white group-hover:border-black transition-colors"
+                                        >
+                                            <span>DETAIL</span>
+                                            <span className="motion-safe:group-hover:translate-x-0.5 transition-transform">→</span>
                                         </span>
                                     </span>
                                 </span>
@@ -368,7 +357,7 @@ export default function ClassClient({ initialInstructors }: { initialInstructors
                                 <div className="w-full lg:w-2/5 bg-neutral-50 p-6 sm:p-10 md:p-12 lg:p-16 flex flex-col items-center border-b lg:border-b-0 lg:border-l border-black/5 order-1 lg:order-2">
 
                                     {/* Portrait */}
-                                    <div className="w-40 h-56 sm:w-48 sm:h-64 md:w-56 md:h-72 bg-white rounded-sm overflow-hidden shadow-2xl border-[6px] border-white mb-8 sm:mb-10 shrink-0 relative mt-6 lg:mt-0">
+                                    <div className="w-40 h-56 sm:w-48 sm:h-64 md:w-56 md:h-72 bg-white overflow-hidden shadow-lg border border-black/10 mb-8 sm:mb-10 shrink-0 relative mt-6 lg:mt-0">
                                         {(selectedInstructor.modalImage || selectedInstructor.image) && (
                                             <Image
                                                 src={urlFor(selectedInstructor.modalImage || selectedInstructor.image).url()}

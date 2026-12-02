@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import Preloader from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { getSiteSettings } from "@/lib/site-settings-server";
@@ -82,7 +81,6 @@ export default async function RootLayout({
           }) }}
         />
         <SiteSettingsProvider value={settings}>
-          <Preloader />
           <SmoothScroll>
             {children}
           </SmoothScroll>
