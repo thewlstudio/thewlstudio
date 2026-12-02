@@ -13,7 +13,7 @@ export default function CrewDetailClient({ member, path }: { member: CrewMemberD
     return (
         <div className="relative">
             {/* Hero Profile Section */}
-            <section className="pt-32 lg:pt-40 pb-20 px-6 md:px-12 flex flex-col items-center justify-center bg-[#080808] text-white relative">
+            <section className="pt-32 lg:pt-40 pb-20 px-6 md:px-12 flex flex-col items-center justify-center bg-black text-white relative">
                 <div className="w-full max-w-6xl mb-10 flex justify-start">
                     <Link
                         href="/crew"
@@ -299,19 +299,13 @@ export default function CrewDetailClient({ member, path }: { member: CrewMemberD
                 })}
 
                 {/* Bottom Return Navigation */}
-                <div className="pt-12 border-t border-black/10 flex flex-wrap items-center justify-between gap-4">
+                <div className="pt-12 border-t border-black/10 flex justify-center">
                     <Link
                         href="/crew"
-                        className="inline-flex items-center gap-3 px-7 py-3.5 border border-black/20 text-xs font-bold uppercase tracking-[0.22em] text-black hover:bg-black hover:text-white hover:border-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                        className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.22em] text-neutral-500 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
                     >
                         <span aria-hidden="true">←</span>
                         Back to Crew
-                    </Link>
-                    <Link
-                        href="/contact"
-                        className="inline-flex items-center gap-3 px-7 py-3.5 bg-black text-white text-xs font-bold uppercase tracking-[0.22em] hover:bg-neutral-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
-                    >
-                        프로젝트 · 레슨 문의 →
                     </Link>
                 </div>
             </section>

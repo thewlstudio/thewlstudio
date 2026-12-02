@@ -141,23 +141,18 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                         <div className="w-full h-full bg-neutral-100" />
                     )}
                     {youtubeHref && (
-                        <div aria-hidden="true" className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-3 text-white">
-                            <span className="w-12 h-12 border border-white/80 flex items-center justify-center">
-                                <Play size={18} fill="currentColor" className="ml-0.5" />
-                            </span>
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.25em]">
-                                Watch Video ↗
-                            </span>
+                        <div aria-hidden="true" className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex items-center justify-center text-white">
+                            <Play size={28} strokeWidth={1.5} fill="currentColor" className="ml-1" />
                         </div>
                     )}
                 </motion.a>
 
-                {/* Release Info & Direct Listen CTA */}
+                {/* Release Info */}
                 <motion.div data-public-motion
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={transitionFor({ duration: 0.8, delay: 0.3 })}
-                    className="text-center text-xs text-neutral-500 mb-12 font-mono uppercase tracking-[0.22em] space-y-4"
+                    className="text-center text-xs text-neutral-500 mb-12 font-mono uppercase tracking-[0.22em] space-y-3"
                 >
                     <div>
                         <p className="text-[10px] text-neutral-400">Release Date</p>
@@ -169,10 +164,9 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                                 href={youtubeHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2.5 px-6 py-2.5 border border-black text-black hover:bg-black hover:text-white text-[11px] font-sans font-bold uppercase tracking-[0.2em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-sans font-semibold uppercase tracking-[0.2em] text-neutral-600 hover:text-black border-b border-black/25 hover:border-black pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
                             >
-                                <Play size={12} fill="currentColor" aria-hidden="true" />
-                                Watch on YouTube ↗
+                                Watch Video ↗
                             </a>
                         </div>
                     )}
@@ -336,10 +330,10 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                 })}
 
                 {/* Bottom Return Navigation */}
-                <div className="w-full max-w-4xl mx-auto px-6 pt-12 pb-20 border-t border-black/10 flex justify-center">
+                <div className="w-full max-w-4xl mx-auto px-6 pt-12 pb-20 flex justify-center">
                     <Link
                         href="/works"
-                        className="inline-flex items-center gap-3 px-8 py-3.5 border border-black/20 text-xs font-bold uppercase tracking-[0.22em] text-black hover:bg-black hover:text-white hover:border-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                        className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.22em] text-neutral-500 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
                     >
                         <span aria-hidden="true">←</span>
                         Back to Works

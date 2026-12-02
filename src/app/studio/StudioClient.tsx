@@ -10,7 +10,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import Lines from "@/components/Lines";
-import { SITE_NAME } from "@/config/site";
 import type { StudioSpaceData } from "@/lib/studio-spaces";
 import type { StudioInfo } from "@/lib/studio-info";
 
@@ -212,49 +211,30 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
             <Header />
 
             {/* ── Hero ── */}
-            <section className="relative min-h-[68vh] w-full flex flex-col items-center justify-center overflow-hidden pt-28 pb-16 px-6">
+            <section className="relative h-[80vh] w-full flex items-center justify-center overflow-hidden">
                 <div className="absolute inset-0">
                     <Image
                         src="/images/room_b_3.jpg"
                         alt=""
                         fill
-                        className="object-cover grayscale opacity-30"
+                        className="object-cover grayscale opacity-35"
                         sizes="100vw"
                         priority
                     />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/65 to-black" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black" />
                 </div>
                 <motion.div data-public-motion
                     initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={transitionFor({ duration: 0.85 })}
-                    className="relative z-10 text-center max-w-3xl mx-auto"
+                    transition={transitionFor({ duration: 0.9 })}
+                    className="relative z-10 text-center px-6"
                 >
-                    <p className="text-[11px] font-mono tracking-[0.35em] text-neutral-400 uppercase mb-4">
-                        {SITE_NAME}
-                    </p>
-                    <h1 id="page-title" tabIndex={-1} data-page-path="/studio" className="text-5xl md:text-7xl font-black uppercase tracking-tighter mb-5">
+                    <h1 id="page-title" tabIndex={-1} data-page-path="/studio" className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-4">
                         STUDIO
                     </h1>
-                    <p className="text-xs md:text-sm font-mono text-neutral-300 tracking-[0.25em] uppercase">
-                        Recording • Mixing • Mastering • 24H Practice Space
+                    <p className="text-sm md:text-base text-neutral-400 tracking-widest uppercase">
+                        Recording • Mixing • Mastering • Outsourcing
                     </p>
-
-                    {/* Quick Section Anchors */}
-                    <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[11px] font-bold uppercase tracking-[0.22em] text-neutral-400">
-                        <a href="#equipment" className="hover:text-white border-b border-transparent hover:border-white/50 pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            Equipment
-                        </a>
-                        <a href="#membership" className="hover:text-white border-b border-transparent hover:border-white/50 pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            Membership
-                        </a>
-                        <a href="#spaces" className="hover:text-white border-b border-transparent hover:border-white/50 pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            Spaces
-                        </a>
-                        <a href="#guidelines" className="hover:text-white border-b border-transparent hover:border-white/50 pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            Guidelines
-                        </a>
-                    </div>
                 </motion.div>
             </section>
 
@@ -323,63 +303,45 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
             </section>
 
             {/* ── Membership ── */}
-            <section id="membership" className="scroll-mt-20 py-28 md:py-32 bg-[#080808] text-white relative overflow-hidden">
+            <section id="membership" className="scroll-mt-20 py-32 bg-black text-white relative overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 md:px-12 relative z-10">
                     <motion.div transition={transitionFor({})} data-public-motion
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        className="text-center mb-16 md:mb-20"
+                        className="text-center mb-20"
                     >
-                        <p className="text-xs font-mono font-bold tracking-[0.3em] text-neutral-400 uppercase mb-4">
+                        <p className="text-xs font-bold tracking-[0.3em] text-neutral-400 uppercase mb-4">
                             Exclusive Benefits
                         </p>
                         <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter">MEMBERSHIP</h2>
                     </motion.div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-stretch">
-                        {info.memberships.map((item, i) => {
-                            const isFeatured = i === 1;
-                            return (
-                                <motion.div data-public-motion
-                                    key={i}
-                                    initial={{ opacity: 0, y: 24 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    viewport={{ once: true }}
-                                    transition={transitionFor({ duration: 0.6, delay: i * 0.1 })}
-                                    className={`p-8 md:p-10 flex flex-col justify-between transition-colors h-full border ${isFeatured
-                                        ? "bg-neutral-900 border-white/40"
-                                        : "bg-neutral-950 border-white/15 hover:border-white/30"
-                                        }`}
-                                >
-                                    <div>
-                                        <div className="flex items-center justify-between pb-6 mb-8 border-b border-white/10">
-                                            <span className="font-mono text-xs tracking-[0.25em] text-neutral-400 uppercase">
-                                                PASS {String(item.num).padStart(2, "0")}
-                                            </span>
-                                            {isFeatured && (
-                                                <span className="px-2.5 py-1 bg-white text-black text-[10px] font-bold tracking-[0.2em] uppercase">
-                                                    POPULAR
-                                                </span>
-                                            )}
-                                        </div>
-                                        <h3 className="text-2xl font-black tracking-tight mb-2">{item.label}</h3>
-                                        <p className="text-neutral-400 font-mono uppercase tracking-[0.2em] text-xs mb-12">
-                                            {item.sub}
-                                        </p>
-                                    </div>
-                                    <div className="pt-6 border-t border-white/10 flex items-baseline justify-between">
-                                        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
-                                            PRICE
-                                        </span>
-                                        <p className="text-3xl font-black tracking-tight tabular-nums">
-                                            {item.price}
-                                            <span className="text-sm font-semibold text-neutral-400 ml-1 font-sans">원</span>
-                                        </p>
-                                    </div>
-                                </motion.div>
-                            );
-                        })}
+                        {info.memberships.map((item, i) => (
+                            <motion.div data-public-motion
+                                key={i}
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={transitionFor({ duration: 0.6, delay: i * 0.1 })}
+                                className="bg-neutral-950 border border-white/15 hover:border-white/35 p-10 text-center flex flex-col items-center justify-between transition-colors h-full"
+                            >
+                                <span className="font-mono text-sm font-bold tracking-[0.25em] text-neutral-400 pb-4 mb-6 border-b border-white/15 w-10">
+                                    {String(item.num).padStart(2, "0")}
+                                </span>
+                                <h3 className="text-2xl font-bold tracking-tight mb-2">{item.label}</h3>
+                                <p className="text-neutral-400 font-medium mb-12 uppercase tracking-widest text-xs">
+                                    {item.sub}
+                                </p>
+                                <div className="mt-auto">
+                                    <p className="text-3xl font-black tracking-tighter tabular-nums">
+                                        {item.price}
+                                        <span className="text-base font-semibold text-neutral-400 ml-1.5 font-sans">원</span>
+                                    </p>
+                                </div>
+                            </motion.div>
+                        ))}
                     </div>
 
                     <motion.div data-public-motion
@@ -387,49 +349,42 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
                         transition={transitionFor({ duration: 0.8, delay: 0.3 })}
-                        className="mt-16 text-center"
+                        className="mt-20 text-center"
                     >
-                        <p className="text-neutral-400 font-normal text-sm md:text-base leading-relaxed mb-8 max-w-xl mx-auto break-keep text-pretty">
+                        <p className="text-neutral-400 font-medium text-sm md:text-base leading-relaxed mb-8 max-w-xl mx-auto break-keep text-pretty">
                             <Lines text={info.membershipNote} />
                         </p>
                         <a
                             href={naverReservationUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-3 px-10 py-4 bg-white text-black font-bold tracking-[0.22em] uppercase text-xs hover:bg-neutral-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                            className="inline-block px-10 py-4 bg-white text-black font-bold tracking-[0.2em] uppercase text-xs md:text-sm hover:bg-neutral-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                         >
                             멤버십 가입하기
-                            <span aria-hidden="true">↗</span>
                         </a>
                     </motion.div>
                 </div>
             </section>
             {/* ── Spaces ── */}
-            <section id="spaces" className="scroll-mt-20 py-28 md:py-32 bg-[#f8f8f6] text-black border-t border-black/10">
+            <section id="spaces" className="scroll-mt-20 py-32 bg-neutral-50 text-black border-t border-black/10">
                 <div className="max-w-7xl mx-auto px-4 md:px-12">
                     {/* Section header */}
                     <motion.div transition={transitionFor({})} data-public-motion
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        className="mb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6 md:gap-8"
+                        className="mb-16 flex flex-col md:flex-row items-center md:items-end justify-between gap-6 md:gap-8"
                     >
-                        <div>
-                            <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-left">
-                                SPACES
-                            </h2>
-                            <p className="mt-3 text-xs text-neutral-600 tracking-wide">
-                                화살표 또는 하단 버튼으로 각 공간의 사진을 확인하세요.
-                            </p>
-                        </div>
+                        <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-center md:text-left">
+                            SPACES
+                        </h2>
                         <a
                             href={naverReservationUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-black text-white font-bold tracking-[0.2em] uppercase text-xs border border-black hover:bg-transparent hover:text-black transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+                            className="inline-block px-7 py-3.5 bg-black text-white font-bold tracking-[0.2em] uppercase text-xs border border-black hover:bg-transparent hover:text-black transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
                         >
                             SPACE 공간 예약
-                            <span aria-hidden="true">↗</span>
                         </a>
                     </motion.div>
 

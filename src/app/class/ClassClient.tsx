@@ -216,13 +216,12 @@ export default function ClassClient({ initialInstructors }: { initialInstructors
                                             )}
                                         </span>
 
-                                        {/* Persistent Detail Affordance (Visible on Desktop & Mobile) */}
+                                        {/* Quiet Minimal Arrow */}
                                         <span
                                             aria-hidden="true"
-                                            className="shrink-0 inline-flex items-center gap-2 px-4 py-2 border border-black/15 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-neutral-700 group-hover:bg-black group-hover:text-white group-hover:border-black transition-colors"
+                                            className="shrink-0 text-2xl sm:text-3xl font-light text-neutral-400 group-hover:text-black motion-safe:group-hover:translate-x-1 transition-all duration-300"
                                         >
-                                            <span>DETAIL</span>
-                                            <span className="motion-safe:group-hover:translate-x-0.5 transition-transform">→</span>
+                                            →
                                         </span>
                                     </span>
                                 </span>

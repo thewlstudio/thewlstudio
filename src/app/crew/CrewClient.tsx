@@ -13,29 +13,21 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
     const publicMembers = members.filter((member) => publicDetailPath("crew", member.slug) !== null);
 
     return (
-        <section className="pt-36 md:pt-44 pb-28 px-6 lg:px-12 mx-auto max-w-7xl">
+        <section className="pt-40 pb-24 px-6 lg:px-12 mx-auto max-w-7xl">
             {/* Section Header */}
             <motion.div
                 data-public-motion
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={transitionFor({ duration: 0.7 })}
-                className="mb-16 md:mb-20 border-b border-black/15 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4"
+                transition={transitionFor({ duration: 0.8 })}
+                className="mb-20 mt-8 pl-4 border-l-4 border-black"
             >
-                <div className="border-l-4 border-black pl-5">
-                    <p className="text-[11px] font-mono tracking-[0.3em] uppercase text-neutral-500 mb-2">
-                        PRODUCERS &amp; ENGINEERS
-                    </p>
-                    <h1 id="page-title" tabIndex={-1} data-page-path="/crew" className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-black">
-                        OUR CREW
-                    </h1>
-                </div>
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-neutral-500 tabular-nums">
-                    {String(publicMembers.length).padStart(2, "0")} MEMBERS
-                </p>
+                <h1 id="page-title" tabIndex={-1} data-page-path="/crew" className="text-4xl md:text-7xl font-black uppercase tracking-tighter text-black">
+                    OUR CREW
+                </h1>
             </motion.div>
 
-            {/* Grid Layout for Crew (Balanced 3-col desktop grid) */}
+            {/* Balanced 3-Column Crew Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-6 lg:gap-y-16 lg:gap-x-8">
                 {publicMembers.length === 0 && (
                     <p className="col-span-full py-20 text-center text-neutral-500">등록된 크루가 없습니다.</p>
@@ -46,12 +38,12 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
                         key={member.slug}
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
+                        viewport={{ once: true, amount: 0.05 }}
                         transition={transitionFor({ duration: 0.65, delay: Math.min(index * 0.1, 0.4) })}
                         className="group flex flex-col"
                     >
                         {/* Image Container */}
-                        <div className="relative aspect-[3/4] w-full bg-neutral-100 border border-black/10 overflow-hidden mb-5">
+                        <div className="relative aspect-[3/4] w-full bg-neutral-100 overflow-hidden shadow-sm mb-4">
                             <Link
                                 href={publicDetailPath("crew", member.slug)!}
                                 aria-label={`${member.name} 프로필 보기`}
@@ -68,11 +60,12 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
                                 />
                             )}
 
-                            {/* Editorial Hover Overlay */}
-                            <div aria-hidden="true" className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-6 pointer-events-none text-center">
-                                <span className="px-5 py-2.5 border border-white/70 text-white text-[11px] font-mono font-bold uppercase tracking-[0.25em]">
-                                    View Profile →
-                                </span>
+                            {/* Quiet Hover Overlay */}
+                            <div aria-hidden="true" className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex items-center justify-center p-6 pointer-events-none text-center">
+                                <div className="relative w-8 h-8">
+                                    <div className="absolute inset-y-0 left-1/2 w-[1.5px] bg-white -translate-x-1/2"></div>
+                                    <div className="absolute inset-x-0 top-1/2 h-[1.5px] bg-white -translate-y-1/2"></div>
+                                </div>
                             </div>
 
                             {/* hover가 없는 기기에서도 SNS를 발견할 수 있게 별도 표시한다. */}
@@ -90,7 +83,7 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label={`${member.name} ${platform}`}
-                                            className="relative text-white motion-safe:hover:scale-110 transition-transform flex shrink-0 items-center justify-center w-8 h-8 rounded-sm bg-black/75 pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                            className="relative text-white motion-safe:hover:scale-110 transition-transform flex shrink-0 items-center justify-center w-8 h-8 rounded-sm bg-black/70 pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                         >
                                             {link.iconUrl ? (
                                                 <span className="relative w-5 h-5 md:w-6 md:h-6">
@@ -107,9 +100,9 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
                             </div>
                         </div>
 
-                        {/* Persistent Name & Role Below Portrait */}
+                        {/* Quiet Role & Name */}
                         <div className="flex flex-col space-y-1">
-                            <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500 truncate">
+                            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500 truncate">
                                 {member.role}
                             </p>
                             <Link
