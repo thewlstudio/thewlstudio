@@ -90,5 +90,5 @@ npm run smoke https://<고객 사이트 주소>   # 공개 페이지·관리 화
 ## 9. 알려진 한계·다음 확인
 - 빈 프로젝트 전체 시연 미실시(위 상단 참고). 첫 설치 때 소요 시간과 막힌 곳을 이 문서에 기록한다.
 - 모든 저장이 한 쓰기 토큰·공유 비밀번호로 이뤄진다(계정·권한은 설계서 S4·S5).
-- 자동 백업은 `.github/workflows/backup.yml`로 준비돼 있다. **고객 저장소에 시크릿 `SANITY_AUTH_TOKEN`을 넣고 한 번 수동 실행해 통과를 확인**해야 켜진 것이다([설정](BACKUP_RESTORE.md)). 오류 모니터링(Sentry)은 아직 없다(설계서 S3).
+- `.github/workflows/backup.yml`의 자동 백업은 **비공개 저장소용**이다. 비공개 저장소에서만 `SANITY_AUTH_TOKEN`을 설정하고 수동 실행으로 파일 생성까지 확인한다. 공개 저장소라면 백업은 따로 비공개 보관한다([설정](BACKUP_RESTORE.md)). 오류 모니터링(Sentry)은 아직 없다(설계서 S3).
 - Studio(`/admin`)의 Presentation 미리보기는 읽기 토큰을 발급해 `defineEnableDraftMode`로 연결하기 전까지 쓸 수 없다. `/manage`의 미리보기는 별개로 동작한다.

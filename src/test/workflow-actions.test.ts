@@ -24,4 +24,12 @@ describe("GitHub 공식 작업 도구와 백업 호환성", () => {
         expect(source).toContain("retention-days: 35");
         expect(source).toContain("if-no-files-found: error");
     });
+
+    it("저장소 공개 범위 검사를 토큰 확인과 데이터셋 내보내기 전에 한다", () => {
+        const source = workflow("backup.yml");
+        expect(source).toMatch(/steps:\s*\n\s*- name: 비공개 저장소 확인/);
+        expect(source).toMatch(/if ! visibility=.*; then\s*\n\s*echo .*\n\s*exit 1/);
+        expect(source).toMatch(/if \[ "\$visibility" != "private" \]; then\s*\n\s*echo .*\n\s*exit 1/);
+        expect(source.slice(0, source.indexOf("steps:"))).not.toContain("SANITY_AUTH_TOKEN:");
+    });
 });

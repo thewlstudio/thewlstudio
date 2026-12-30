@@ -1,6 +1,6 @@
 name: Backup
 
-# 매주 월요일 03:00(한국 시간) Sanity 데이터셋을 내보내 점검하고, GitHub Actions 보관함(artifact)에 올린다.
+# 비공개 저장소에서만: 매주 월요일 03:00(한국 시간) Sanity 데이터셋을 내보내 점검하고 보관한다.
 # 수동 실행: Actions 탭 → Backup → Run workflow.
 # 준비(한 번): 저장소 Settings → Secrets and variables → Actions → Secrets에 SANITY_AUTH_TOKEN(읽기 이상 권한의 Sanity 토큰) 추가.
 #   프로젝트·데이터셋은 .env 값(NEXT_PUBLIC_SANITY_*)이 아니라 이 저장소의 sanity.cli.ts 기본값을 쓴다 —
@@ -19,12 +19,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
       NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       NEXT_PUBLIC_SANITY_DATASET: ${{ vars.SANITY_DATASET }}
       DO_NOT_TRACK: "1"
     steps:
+      - name: 비공개 저장소 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! visibility="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.visibility')"; then
+            echo "::error::저장소 공개 범위를 확인하지 못해 백업을 중단합니다."
+            exit 1
+          fi
+          if [ "$visibility" != "private" ]; then
+            echo "::error::비공개 GitHub 저장소에서만 전체 백업을 보관할 수 있어요. (docs/BACKUP_RESTORE.md)"
+            exit 1
+          fi
       - name: 토큰 확인
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
         run: |
           if [ -z "$SANITY_AUTH_TOKEN" ]; then
             echo "::error::SANITY_AUTH_TOKEN 시크릿이 없어요. Settings → Secrets and variables → Actions에서 추가해 주세요. (docs/BACKUP_RESTORE.md)"
@@ -37,6 +50,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: 데이터셋 내보내기 (사진·파일 포함)
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
         run: |
           DATASET="${NEXT_PUBLIC_SANITY_DATASET:-production}"
           mkdir -p backups
