@@ -102,7 +102,7 @@ export default function ClassClient({ initialInstructors, curriculum = DEFAULT_C
             {/* Hero / Curriculum Section */}
             <section className="pt-40 pb-24 px-4 lg:px-12 mx-auto max-w-7xl">
                 <motion.div data-public-motion
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={transitionFor({ duration: 0.8 })}
                     className="mb-24 mt-12 pl-4 md:pl-0 border-l-4 border-black"

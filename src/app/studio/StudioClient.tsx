@@ -231,7 +231,7 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
                     <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black" />
                 </div>
                 <motion.div data-public-motion
-                    initial={{ opacity: 0, y: 24 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={transitionFor({ duration: 0.9 })}
                     className="relative z-10 text-center px-6"

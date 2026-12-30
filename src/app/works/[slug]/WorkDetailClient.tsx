@@ -98,7 +98,7 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                 <motion.div data-public-motion
                     id="page-title" tabIndex={-1} data-page-path={path ?? publicDetailPath('works', initialWork.slug) ?? undefined}
                     role="group" aria-label={`${artist} - ${title}`}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={transitionFor({ duration: 0.8 })}
                     className="text-center mb-8 flex flex-col items-center"

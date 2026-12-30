@@ -31,7 +31,7 @@ export default function CrewDetailClient({ member, path }: { member: CrewMemberD
                     data-page-path={path}
                     role="group"
                     aria-label={`${member.name} (${member.role})`}
-                    initial={{ opacity: 0, y: 24 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={transitionFor({ duration: 0.75 })}
                     className="flex flex-col items-center max-w-4xl text-center relative z-10 w-full"

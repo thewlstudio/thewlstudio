@@ -17,7 +17,7 @@ export default function CrewClient({ members }: { members: CrewMemberSummary[] }
             {/* Section Header */}
             <motion.div
                 data-public-motion
-                initial={{ opacity: 0, y: 20 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={transitionFor({ duration: 0.8 })}
                 className="mb-20 mt-8 pl-4 border-l-4 border-black"

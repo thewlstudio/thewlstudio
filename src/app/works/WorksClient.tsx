@@ -87,7 +87,7 @@ export default function WorksClient({ initialWorks, currentPage = 1, query = "" 
             <section className="pt-28 pb-16 md:pt-40 md:pb-28 px-6 flex flex-col items-center justify-center">
                 <motion.h1 data-public-motion
                     id="page-title" tabIndex={-1} data-page-path="/works"
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={transitionFor({ duration: 0.6 })}
                     className="text-2xl md:text-5xl font-black uppercase tracking-widest text-[#111]"
