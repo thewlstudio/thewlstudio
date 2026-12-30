@@ -49,7 +49,7 @@ function WorkFormInner({ data, mode, onDiscard, session }: { data: WorkFormData;
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
             {!isCreate && <input type="hidden" name="_rev" value={data._rev ?? ""} />}
@@ -58,26 +58,6 @@ function WorkFormInner({ data, mode, onDiscard, session }: { data: WorkFormData;
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 
             <VisibilityBanner isActive={isActive} where="홈페이지 Works 목록" />
-
-            {/* 미리보기 */}
-            <div data-tour="form-preview" className="bg-neutral-100 rounded-2xl border border-neutral-200 p-4 md:p-5">
-                <p className="text-sm font-bold text-neutral-600 mb-3"><Eye size={16} strokeWidth={2} aria-hidden="true" className="inline-block align-[-3px] mr-1.5 shrink-0" />목록에서 이렇게 보여요 (입력하면 바로 바뀌어요)</p>
-                <div className="bg-white rounded-xl border border-neutral-200 p-4 flex items-center gap-4">
-                    <div className="relative w-24 aspect-square rounded-lg overflow-hidden bg-neutral-100 shrink-0">
-                        {shownPhoto ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={shownPhoto} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-xs text-neutral-600">이미지 없음</div>
-                        )}
-                    </div>
-                    <div className="min-w-0">
-                        <p className="font-black text-lg truncate">{preview.title || "제목"}</p>
-                        <p className="text-sm text-neutral-600 truncate">{preview.artist || "아티스트"}</p>
-                        <p className="text-xs font-bold tracking-widest text-neutral-500 truncate">{prettyDate || "발매일"}</p>
-                    </div>
-                </div>
-            </div>
 
             <Section step={1} title="기본 정보" help="**공개** 또는 **홈페이지에서 숨김**을 선택하세요. **발매일**을 달력에서 고르면 목록이 최신순으로 자동 정렬돼요. 홈페이지 주소(영문)는 만든 뒤에 **바꿀 수 없어요**.">
                 <VisibilityField isActive={isActive} where="홈페이지 Works 목록" onChange={(v) => { setIsActive(v); markDirty(); }} />
@@ -105,6 +85,26 @@ function WorkFormInner({ data, mode, onDiscard, session }: { data: WorkFormData;
                     </div>
                 )}
             </Section>
+
+            {/* 미리보기 */}
+            <div data-tour="form-preview" className="bg-neutral-100 rounded-2xl border border-neutral-200 p-4 md:p-5">
+                <p className="text-sm font-bold text-neutral-600 mb-3"><Eye size={16} strokeWidth={2} aria-hidden="true" className="inline-block align-[-3px] mr-1.5 shrink-0" />목록에서 이렇게 보여요 (입력하면 바로 바뀌어요)</p>
+                <div className="bg-white rounded-xl border border-neutral-200 p-4 flex items-center gap-4">
+                    <div className="relative w-24 aspect-square rounded-lg overflow-hidden bg-neutral-100 shrink-0">
+                        {shownPhoto ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={shownPhoto} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs text-neutral-600">이미지 없음</div>
+                        )}
+                    </div>
+                    <div className="min-w-0">
+                        <p className="font-black text-lg truncate">{preview.title || "제목"}</p>
+                        <p className="text-sm text-neutral-600 truncate">{preview.artist || "아티스트"}</p>
+                        <p className="text-xs font-bold tracking-widest text-neutral-500 truncate">{prettyDate || "발매일"}</p>
+                    </div>
+                </div>
+            </div>
 
             <Section tour="form-photo" step={2} title="커버 이미지" help="목록과 상세 맨 위에 나오는 정사각형 이미지예요. **사진 자르기**에서 1:1을 고르면 딱 맞아요.">
                 <div className="flex items-start gap-4">

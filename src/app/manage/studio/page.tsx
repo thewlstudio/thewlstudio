@@ -118,7 +118,7 @@ export default async function StudioSpacesPage({ searchParams }: { searchParams:
                             status: hidden ? "hidden" : "public",
                             group: isLobby ? "lobby" : "room",
                         node: (
-                            <div className={`flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all ${hidden ? "opacity-50" : ""}`}>
+                            <div className="flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all">
                                 {!isTrashView && writeReady && (
                                     <div className="flex items-center pl-2">
                                         <DragHandle id={sp._id} />
@@ -127,12 +127,12 @@ export default async function StudioSpacesPage({ searchParams }: { searchParams:
                                 )}
                                 <Link href={`/manage/studio/${encodeURIComponent(sp._id)}`} className="flex items-center gap-4 flex-1 min-w-0 p-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
                                     <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-neutral-100 shrink-0">
-                                        {thumbnail && <Image src={thumbnail} alt="" fill sizes="56px" className="object-cover" />}
+                                        {thumbnail && <Image src={thumbnail} alt="" fill sizes="56px" className={hidden ? "object-cover opacity-50" : "object-cover"} />}
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
                                             <p className="font-bold text-base truncate">{sp.name ?? "(이름 없음)"}</p>
-                                            {hidden && !isTrashView && <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
+                                            {hidden && !isTrashView && <span className="shrink-0 text-xs font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
                                         </div>
                                         <p className="text-sm text-neutral-500 truncate">
                                             {isLobby ? "로비" : "연습실"} · 사진 {sp.photoCount ?? 0}장{formatUpdated(sp._updatedAt) && (<> · <time dateTime={sp._updatedAt} title={formatAbsolute(sp._updatedAt as string)}>{formatUpdated(sp._updatedAt)}</time></>)}

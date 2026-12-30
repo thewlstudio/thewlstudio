@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Rich from "./Rich";
 
 /**
@@ -12,6 +12,15 @@ export default function HelpTip({ title, body }: { title: string; body: string }
     const id = useId();
     const wrap = useRef<HTMLSpanElement>(null);
     const btn = useRef<HTMLButtonElement>(null);
+    const note = useRef<HTMLSpanElement>(null);
+
+    // 좁은 화면에서 설명 상자가 오른쪽 밖으로 나가면 그만큼 왼쪽으로 옮긴다
+    useLayoutEffect(() => {
+        const el = note.current;
+        if (!open || !el) return;
+        const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+        if (over > 0) el.style.left = `${-over}px`;
+    }, [open]);
 
     useEffect(() => {
         if (!open) return;
@@ -47,6 +56,7 @@ export default function HelpTip({ title, body }: { title: string; body: string }
             </button>
             {open && (
                 <span
+                    ref={note}
                     id={id}
                     role="note"
                     className="absolute left-0 top-8 z-30 w-[min(20rem,calc(100vw-3rem))] rounded-xl border border-neutral-300 bg-white p-4 shadow-lg text-sm leading-relaxed text-neutral-700 font-normal normal-case tracking-normal"

@@ -17,7 +17,7 @@ function ContactFormInner({ data, onDiscard, session }: { data: SiteSettings; on
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 

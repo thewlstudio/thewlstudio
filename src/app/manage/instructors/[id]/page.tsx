@@ -89,33 +89,31 @@ export default async function EditInstructorPage({
     };
 
     return (
-        <main id="main-content" className="max-w-2xl mx-auto px-5 py-8 md:py-12">
-            <ManageNav title="강사 수정" />
+        <main id="main-content" className="max-w-2xl mx-auto px-5 pt-4 md:pt-10">
+            <ManageNav title={data.instructorName || "이름 없음"} eyebrow="강사 수정" back={{ href: "/manage/instructors", label: "강사 목록" }} />
 
-            <div className="mb-6 space-y-3">
-                <div>
-                    <h2 className="text-2xl md:text-3xl font-black tracking-tight">
-                        {data.instructorName || "이름 없음"}
-                    </h2>
-                    <UpdatedAt iso={(raw as { _updatedAt?: string })._updatedAt} historyHref={`/manage/history/instructors/${raw._id}`} />
-                </div>
-
-                {isTrashed ? (
+            <div className="mb-5 space-y-3">
+                <UpdatedAt iso={(raw as { _updatedAt?: string })._updatedAt} historyHref={`/manage/history/instructors/${raw._id}`} />
+                {isTrashed && (
                     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
                         <p className="text-sm font-bold text-amber-800 mb-3">
                             이 강사는 휴지통에 있어요. 사이트와 목록에 보이지 않아요.
                         </p>
                         {writeReady && <RestoreButton documentId={data._id} restore={restoreInstructor} />}
                     </div>
-                ) : (
-                    <div className="flex items-center gap-4">
-                        {writeReady && <DuplicateInstructorButton documentId={data._id} />}
-                        <DeleteInstructorButton documentId={data._id} instructorName={data.instructorName} />
-                    </div>
                 )}
             </div>
 
             <InstructorForm data={data} mode="edit" />
+
+            {!isTrashed && (
+                <section aria-label="강사 복제·삭제" className="mt-10 border-t border-neutral-200 pt-5">
+                    <div className="flex items-center gap-4">
+                        {writeReady && <DuplicateInstructorButton documentId={data._id} />}
+                        <DeleteInstructorButton documentId={data._id} instructorName={data.instructorName} />
+                    </div>
+                </section>
+            )}
         </main>
     );
 }

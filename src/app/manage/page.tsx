@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/manage-auth";
 import ManageNav from "./ManageNav";
 import FirstTimeGuide from "./FirstTimeGuide";
-import SetupChecklist from "./_components/checklist/SetupChecklist";
 import { client } from "@/sanity/lib/client";
 import { formatAbsolute, formatUpdated } from "@/lib/format-updated";
 import { HUB_RECENT_META, readHubCounts, readHubRecent, type HubCounts } from "@/lib/manage-hub-read";
@@ -74,9 +73,6 @@ export default async function ManageHubPage() {
         <main id="main-content" className="max-w-2xl mx-auto px-5 py-10 md:py-16">
             <ManageNav title="관리 허브" showHubLink={false} />
 
-            <FirstTimeGuide />
-            <SetupChecklist />
-
             <div className="flex items-center justify-between gap-4 mb-4">
                 <p className="text-sm text-neutral-600">관리할 항목을 선택해 주세요.</p>
                 <div className="flex items-center gap-4 shrink-0">
@@ -138,6 +134,8 @@ export default async function ManageHubPage() {
                     </li>
                 ))}
             </ul>
+
+            <FirstTimeGuide />
 
             {recent === null && <p role="status" className="mt-6 text-sm text-amber-800">최근 수정 목록을 불러오지 못했어요. 위에서 관리할 항목을 선택할 수 있어요.</p>}
             {recent && recent.length > 0 && (

@@ -56,7 +56,7 @@ function CrewFormInner({ data, mode, onDiscard, session }: { data: CrewFormData;
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
             <input type="hidden" name="isActive" value={isActive ? "true" : "false"} />
@@ -65,26 +65,6 @@ function CrewFormInner({ data, mode, onDiscard, session }: { data: CrewFormData;
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 
             <VisibilityBanner isActive={isActive} where="홈페이지 크루 목록" />
-
-            {/* 미리보기 */}
-            <div data-tour="form-preview" className="bg-neutral-100 rounded-2xl border border-neutral-200 p-4 md:p-5">
-                <p className="text-sm font-bold text-neutral-600 mb-3"><Eye size={16} strokeWidth={2} aria-hidden="true" className="inline-block align-[-3px] mr-1.5 shrink-0" />목록에서 이렇게 보여요 (입력하면 바로 바뀌어요)</p>
-                <div className="bg-white rounded-xl border border-neutral-200 p-4 flex items-center gap-4">
-                    <div className="relative w-20 aspect-[3/4] rounded-lg overflow-hidden bg-neutral-100 shrink-0">
-                        {shownPhoto ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={shownPhoto} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-xs text-neutral-600">사진 없음</div>
-                        )}
-                    </div>
-                    <div className="min-w-0">
-                        <p className="font-black text-lg truncate">{preview.name || "영문 이름"}</p>
-                        <p className="text-sm text-neutral-600 truncate">{preview.koName || "한글 이름"}</p>
-                        <p className="text-xs font-bold tracking-widest text-neutral-500 uppercase truncate">{preview.role || "직책/역할"}</p>
-                    </div>
-                </div>
-            </div>
 
             <Section step={1} title="기본 정보" help="**홈페이지에서 숨김**을 선택해도 내용은 그대로 남아요. **홈페이지 주소(영문)**는 만든 뒤에 바꿀 수 없어요.">
                 <VisibilityField isActive={isActive} where="홈페이지 크루 목록" onChange={(v) => { setIsActive(v); markDirty(); }} />
@@ -112,6 +92,26 @@ function CrewFormInner({ data, mode, onDiscard, session }: { data: CrewFormData;
                     </div>
                 )}
             </Section>
+
+            {/* 미리보기 */}
+            <div data-tour="form-preview" className="bg-neutral-100 rounded-2xl border border-neutral-200 p-4 md:p-5">
+                <p className="text-sm font-bold text-neutral-600 mb-3"><Eye size={16} strokeWidth={2} aria-hidden="true" className="inline-block align-[-3px] mr-1.5 shrink-0" />목록에서 이렇게 보여요 (입력하면 바로 바뀌어요)</p>
+                <div className="bg-white rounded-xl border border-neutral-200 p-4 flex items-center gap-4">
+                    <div className="relative w-20 aspect-[3/4] rounded-lg overflow-hidden bg-neutral-100 shrink-0">
+                        {shownPhoto ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={shownPhoto} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs text-neutral-600">사진 없음</div>
+                        )}
+                    </div>
+                    <div className="min-w-0">
+                        <p className="font-black text-lg truncate">{preview.name || "영문 이름"}</p>
+                        <p className="text-sm text-neutral-600 truncate">{preview.koName || "한글 이름"}</p>
+                        <p className="text-xs font-bold tracking-widest text-neutral-500 uppercase truncate">{preview.role || "직책/역할"}</p>
+                    </div>
+                </div>
+            </div>
 
             <Section tour="form-photo" step={2} title="프로필 사진" help="목록과 상세 페이지에 나오는 대표 사진이에요. **사진 자르기**로 비율을 맞출 수 있어요. 큰 사진은 자동으로 줄이며, 준비된 사진은 한 장당 2.8MB 이하여야 해요.">
                 <div className="flex items-start gap-4">

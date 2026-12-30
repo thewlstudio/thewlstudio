@@ -33,9 +33,9 @@ function listTour(area: string): TourDef {
 
 function formTour(area: string): TourDef {
     const steps: TourStep[] = [
-        { target: sel("form-preview"), title: "미리보기", body: "입력하면 **홈페이지에 나올 모습**이 바로 바뀌어요. 저장하기 전에 확인해 보세요." },
-        { target: sel("form-visibility"), title: "공개 상태와 미리보기", body: "**홈페이지에서 숨김**으로 저장한 뒤 **홈페이지에서 미리보기**로 확인해 보세요. 준비가 되면 **공개**로 바꿔 저장하세요." },
         { target: sel("form-first"), title: "먼저 기본 정보", body: "**빨간 별(*)** 칸은 꼭 채워야 해요. 칸 아래 설명과 제목 옆 **?** 를 눌러 보세요." },
+        { target: sel("form-visibility"), title: "공개 상태와 미리보기", body: "**홈페이지에서 숨김**으로 저장한 뒤 **홈페이지에서 미리보기**로 확인해 보세요. 준비가 되면 **공개**로 바꿔 저장하세요." },
+        { target: sel("form-preview"), title: "미리보기", body: "입력하면 **홈페이지에 나올 모습**이 바로 바뀌어요. 저장하기 전에 확인해 보세요." },
         { target: sel("form-photo"), title: "사진", body: "**사진 고르기** 다음 **사진 자르기**로 비율을 맞춰요. 큰 사진은 자동으로 줄여서 올라가요." },
     ];
     if (area === "works") steps.push({ target: sel("works-blocks"), title: "상세 페이지 내용", body: "**블록**을 추가해 설명·크레딧·이미지를 쌓아요. 접었다 펼 수 있고 ▲▼로 순서를 바꿔요." });
@@ -49,10 +49,10 @@ function formTour(area: string): TourDef {
 const HUB: TourDef = {
     id: "hub",
     steps: [
-        { target: sel("hub-checklist"), title: "처음 설정", body: "여기 **다섯 가지**를 해 보면 사용법을 금방 익혀요. 하나씩 하면 **자동으로 체크**돼요." },
         { target: sel("hub-cards"), title: "고칠 항목 고르기", body: "강사·Crew·Works·Studio·Contact 중 **고칠 항목**을 눌러요. 오른쪽 숫자는 지금 **등록된 개수**예요." },
         { target: sel("hub-map"), title: "홈페이지 지도", body: "홈페이지의 **어느 부분을 어디서 고치는지** 그림으로 보여 드려요. 번호를 누르면 그 수정 화면으로 가요." },
         { target: sel("hub-view-site"), title: "홈페이지에서 확인하기", body: "고친 결과는 여기서 바로 확인해요. **저장하기 전에는** 홈페이지가 바뀌지 않아요." },
+        { target: sel("hub-checklist"), title: "처음 설정", body: "눌러서 펼치면 **사용법 요약**과 **처음 설정 다섯 가지**가 나와요. 하나씩 하면 **자동으로 체크**돼요." },
         { target: sel("hub-recent"), title: "최근 수정", body: "방금 고친 항목으로 **바로 돌아가요**." },
         { target: sel("nav-help"), title: "막히면 여기서", body: "**사용 안내**에 질문별 답이 있어요. 각 화면 위의 **이 화면 안내**를 누르면 지금 보는 안내를 다시 볼 수 있어요." },
     ],

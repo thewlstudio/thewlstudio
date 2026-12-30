@@ -5,7 +5,7 @@ import { VisibilityBanner, VisibilityField, saveNote } from "../../_components/V
 import { useState, useMemo, useRef } from "react";
 import Link from "../../_components/GuardedLink";
 import { saveInstructor, createInstructor } from "../actions";
-import { Section, Field, ErrorSummary, inputClass, textareaClass, FieldErrorsProvider, InlineError } from "../../_components/FormParts";
+import { Section, Field, ErrorSummary, inputClass, textareaClass, FieldErrorsProvider, InlineError, FoldMark } from "../../_components/FormParts";
 import { useGuardedForm } from "../../_components/useGuardedForm";
 import { useManagedFormAction, type ManagedFormSession } from "../../_components/useManagedFormAction";
 import SaveStatus from "../../_components/SaveStatus";
@@ -366,7 +366,7 @@ function InstructorFormInner({
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
             <input type="hidden" name="imagePosition" value={photoPosition} />
@@ -375,13 +375,6 @@ function InstructorFormInner({
             <ErrorSummary fields={summaryFields} summaryRef={errorSummaryRef} />
 
             <VisibilityBanner isActive={isActive} where="홈페이지 강사 목록" />
-
-            <LivePreview
-                preview={preview}
-                thumbUrl={shownThumb}
-                modalUrl={shownModal}
-                photoPosition={photoPosition}
-            />
 
             {/* 1. 기본 정보 */}
             <Section step={1} title="기본 정보" help="수업을 잠시 쉬는 강사는 삭제 대신 **홈페이지에서 숨김**을 선택하세요. 목록 순서는 강사 목록에서 바꿔요.">
@@ -413,6 +406,13 @@ function InstructorFormInner({
                     보이는 순서는 여기서 바꾸지 않아요. 목록 화면에서 화살표 버튼으로 옮길 수 있어요.
                 </p>
             </Section>
+
+            <LivePreview
+                preview={preview}
+                thumbUrl={shownThumb}
+                modalUrl={shownModal}
+                photoPosition={photoPosition}
+            />
 
             {/* 2. 사진 */}
             <Section
@@ -524,15 +524,25 @@ function InstructorFormInner({
                     aspect="aspect-[3/4]"
                     onPreviewUrl={setModalPreview}
                 />
-                <PhotoInput
-                    name="bgImageFile"
-                    label="배경 사진"
-                    whereText="이전 디자인에서 쓰던 사진이에요. 현재 홈페이지에는 표시되지 않아요."
-                    howText="새로 고르지 않으면 기존 사진이 그대로 보관돼요."
-                    currentUrl={data.bgImageUrl}
-                    aspect="aspect-[3/4]"
-                    previewClassName="grayscale opacity-60"
-                />
+                <details className="group rounded-xl border border-neutral-200">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-4 py-3 hover:bg-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0 flex-1 text-sm font-bold break-keep">
+                            배경 사진 <span className="font-normal text-neutral-600">(현재 홈페이지에 표시되지 않아요)</span>
+                        </span>
+                        <FoldMark />
+                    </summary>
+                    <div className="px-4 pb-4">
+                        <PhotoInput
+                            name="bgImageFile"
+                            label="배경 사진"
+                            whereText="이전 디자인에서 쓰던 사진이에요. 현재 홈페이지에는 표시되지 않아요."
+                            howText="새로 고르지 않으면 기존 사진이 그대로 보관돼요."
+                            currentUrl={data.bgImageUrl}
+                            aspect="aspect-[3/4]"
+                            previewClassName="grayscale opacity-60"
+                        />
+                    </div>
+                </details>
             </Section>
 
             {/* 3. 소개 글 */}

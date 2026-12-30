@@ -13,9 +13,15 @@ afterEach(() => { act(() => root.unmount()); host.remove(); });
 describe("공개 상태 선택(4개 영역 공통)", () => {
     it("공개·홈페이지에서 숨김 두 버튼과 현재 선택(aria-pressed)을 보여 준다", () => {
         act(() => root.render(<VisibilityField isActive={false} where="홈페이지 Works 목록" onChange={() => {}} />));
-        const [pub, hid] = Array.from(host.querySelectorAll("button"));
+        const [pub, hid] = Array.from(host.querySelectorAll("button[aria-pressed]"));
         expect([pub.textContent, pub.getAttribute("aria-pressed")]).toEqual(["공개", "false"]);
         expect([hid.textContent, hid.getAttribute("aria-pressed")]).toEqual(["홈페이지에서 숨김", "true"]);
+        const tip = host.querySelector<HTMLButtonElement>('button[aria-label="공개 상태 도움말"]')!;
+        expect(tip.getAttribute("aria-expanded")).toBe("false");
+        expect(host.textContent).not.toContain("홈페이지 Works 목록에는 나오지 않고");
+        expect(host.textContent).toContain("숨겨도 데이터는 공개돼요. 비밀번호나 개인정보는 적지 마세요.");
+        act(() => tip.click());
+        expect(tip.getAttribute("aria-expanded")).toBe("true");
         expect(host.textContent).toContain("홈페이지 Works 목록에는 나오지 않고");
         expect(host.textContent).toContain("미리보기");
         expect(host.textContent).toContain("숨겨도 데이터는 공개돼요. 비밀번호나 개인정보는 적지 마세요.");
@@ -23,7 +29,7 @@ describe("공개 상태 선택(4개 영역 공통)", () => {
     it("버튼을 누르면 그 값으로 알린다", () => {
         const onChange = vi.fn();
         act(() => root.render(<VisibilityField isActive onChange={onChange} where="x" />));
-        act(() => { (host.querySelectorAll("button")[1] as HTMLButtonElement).click(); });
+        act(() => { (host.querySelectorAll("button[aria-pressed]")[1] as HTMLButtonElement).click(); });
         expect(onChange).toHaveBeenCalledWith(false);
     });
     it("숨김일 때만 상단 안내를 보여 준다", () => {

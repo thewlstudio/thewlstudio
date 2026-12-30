@@ -1,30 +1,33 @@
 import { redirect } from "next/navigation";
-import { createSession, isAuthenticated, isManageConfigured } from "@/lib/manage-auth";
+import { createSession, getSessionExpiry, isAuthenticated, isManageConfigured } from "@/lib/manage-auth";
+import LoginForm, { type LoginState } from "./LoginForm";
 
 export const metadata = {
     title: "관리자 로그인",
     robots: { index: false, follow: false },
 };
 
-async function login(formData: FormData) {
-    "use server";
-    const password = String(formData.get("password") ?? "");
-    const ok = await createSession(password);
-    if (!ok) {
-        redirect("/manage/login?error=1");
-    }
-    redirect("/manage");
-}
-
 export default async function ManageLoginPage({
     searchParams,
 }: {
-    searchParams: Promise<{ error?: string }>;
+    searchParams: Promise<{ reauth?: string | string[] }>;
 }) {
-    const { error } = await searchParams;
+    const reauth = (await searchParams).reauth === "1";
 
-    if (await isAuthenticated()) {
+    if (!reauth && (await isAuthenticated())) {
         redirect("/manage");
+    }
+
+    async function login(_previous: LoginState, formData: FormData): Promise<LoginState> {
+        "use server";
+        const password = formData.get("password");
+        if (!(await createSession(typeof password === "string" ? password : ""))) {
+            return { error: "비밀번호가 맞지 않아요. 다시 확인해 주세요." };
+        }
+        if (!reauth) redirect("/manage");
+
+        const expiresAt = await getSessionExpiry();
+        return expiresAt ? { expiresAt } : { error: "로그인 연장을 확인하지 못했어요. 다시 시도해 주세요." };
     }
 
     if (!isManageConfigured()) {
@@ -52,38 +55,7 @@ export default async function ManageLoginPage({
                     <h1 className="text-2xl font-black tracking-tight">홈페이지 관리</h1>
                 </div>
 
-                <form
-                    action={login}
-                    className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6 space-y-4"
-                >
-                    <div>
-                        <label htmlFor="password" className="block text-sm font-bold mb-2">
-                            비밀번호
-                        </label>
-                        <input
-                            id="password"
-                            name="password"
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            autoFocus
-                            className="w-full h-12 px-4 rounded-xl border border-neutral-300 text-base focus:outline-none focus:ring-2 focus:ring-black focus:border-black"
-                        />
-                    </div>
-
-                    {error && (
-                        <p role="alert" className="text-sm font-semibold text-red-600">
-                            비밀번호가 맞지 않아요. 다시 확인해 주세요.
-                        </p>
-                    )}
-
-                    <button
-                        type="submit"
-                        className="w-full h-12 rounded-xl bg-black text-white font-bold hover:bg-neutral-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                    >
-                        들어가기
-                    </button>
-                </form>
+                <LoginForm key={reauth ? "renew" : "login"} reauth={reauth} loginAction={login} />
             </div>
         </main>
     );

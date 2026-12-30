@@ -9,7 +9,6 @@ const { fetch } = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/sanity/lib/client", () => ({ client: { fetch } }));
 vi.mock("@/lib/manage-auth", () => ({ isAuthenticated: async () => true }));
 vi.mock("@/sanity/lib/writeClient", () => ({ isWriteConfigured: () => true }));
-vi.mock("./ManageNav", () => ({ default: () => <nav>관리 내비게이션</nav> }));
 vi.mock("./_components/UpdatedAt", () => ({ default: () => null }));
 vi.mock("./contact/ContactForm", () => ({ default: () => <form data-settings-form="contact" /> }));
 vi.mock("./studio/info/StudioInfoForm", () => ({ default: () => <form data-settings-form="studioInfo" /> }));
@@ -27,7 +26,12 @@ describe.each(cases)("$type 조회 상태 안내", ({ type, page, valid, missing
         expect(html).toContain("data-settings-form"); expect(html).toContain("아직 저장된 설정이 없어요");
     });
     it("정상 원본은 폼을 그대로 연다", async () => {
-        fetch.mockResolvedValue(valid()); expect(renderToStaticMarkup(await page())).toContain("data-settings-form");
+        fetch.mockResolvedValue(valid());
+        const html = renderToStaticMarkup(await page());
+        expect(html).toContain("data-settings-form");
+        expect(html).toMatch(type === "studioInfo"
+            ? /<a [^>]*href="\/manage\/studio"[^>]*>← 스튜디오 공간 목록<\/a>/
+            : /<a [^>]*href="\/manage"[^>]*>← 관리 허브<\/a>/);
     });
     it("누락 항목은 대체 표시와 저장 영향을 명시하고 편집을 허용한다", async () => {
         const raw = valid(); delete raw[missing]; const before = JSON.stringify(raw); fetch.mockResolvedValue(raw);

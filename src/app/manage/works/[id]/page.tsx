@@ -79,26 +79,26 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
     };
 
     return (
-        <main id="main-content" className="max-w-2xl mx-auto px-5 py-8 md:py-12">
-            <ManageNav title="작업물 수정" />
+        <main id="main-content" className="max-w-2xl mx-auto px-5 pt-4 md:pt-10">
+            <ManageNav title={data.title || "제목 없음"} eyebrow="작업물 수정" back={{ href: "/manage/works", label: "작업물 목록" }} />
 
-            <div className="mb-6 space-y-3">
-                <div>
-                    <h2 className="text-2xl md:text-3xl font-black tracking-tight">{data.title || "제목 없음"}</h2>
-                    <UpdatedAt iso={(raw as { _updatedAt?: string })._updatedAt} historyHref={`/manage/history/works/${raw._id}`} />
-                </div>
-
-                {isTrashed ? (
+            <div className="mb-5 space-y-3">
+                <UpdatedAt iso={(raw as { _updatedAt?: string })._updatedAt} historyHref={`/manage/history/works/${raw._id}`} />
+                {isTrashed && (
                     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
                         <p className="text-sm font-bold text-amber-800 mb-3">이 작업물은 휴지통에 있어요. 사이트와 목록에 보이지 않아요.</p>
                         {writeReady && <RestoreButton documentId={data._id} restore={restoreWork} />}
                     </div>
-                ) : (
-                    <DeleteWorkButton documentId={data._id} workTitle={data.title} />
                 )}
             </div>
 
             <WorkForm data={data} mode="edit" />
+
+            {!isTrashed && (
+                <section aria-label="작업물 삭제" className="mt-10 border-t border-neutral-200 pt-5">
+                    <DeleteWorkButton documentId={data._id} workTitle={data.title} />
+                </section>
+            )}
         </main>
     );
 }

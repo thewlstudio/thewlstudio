@@ -10,14 +10,13 @@ const { fetch, writable } = vi.hoisted(() => ({ fetch: vi.fn(), writable: { valu
 vi.mock("@/sanity/lib/client", () => ({ client: { fetch } }));
 vi.mock("@/lib/manage-auth", () => ({ isAuthenticated: async () => true }));
 vi.mock("@/sanity/lib/writeClient", () => ({ isWriteConfigured: () => writable.value }));
-vi.mock("./ManageNav", () => ({ default: () => <nav>관리 내비게이션</nav> }));
 vi.mock("./_components/ManagedList", () => ({
     default: ({ items, reorder }: { items: ManagedItem[]; reorder?: unknown }) => <ul data-managed-list data-reorder={!!reorder}>{items.map((item) => <li key={item.id} data-status={item.status} data-group={item.group} data-search={item.search}>{item.node}</li>)}</ul>,
     DragHandle: () => <span data-change-control>끌기</span>,
 }));
 vi.mock("./_components/ReorderButtons", () => ({ default: () => <button data-change-control>순서</button> }));
 vi.mock("./_components/RestoreButton", () => ({ default: () => <button data-change-control>복원</button> }));
-vi.mock("@/components/CmsImage", () => ({ default: ({ src }: { src: string }) => <span data-thumbnail-src={src} /> }));
+vi.mock("@/components/CmsImage", () => ({ default: ({ src, className }: { src: string; className?: string }) => <span data-thumbnail-src={src} className={className} /> }));
 
 const cases = [
     { type: "instructor", path: "instructors", page: InstructorPage, title: "정상 강사", fields: { instructorName: "정상 강사", category: "보컬" }, text: "instructorName", image: "image" },
@@ -45,7 +44,22 @@ describe.each(cases)("$type 목록 원본 읽기", ({ type, path, page, title, f
     it("정상 목록의 표시·상세 링크를 유지한다", async () => {
         rows = [row()]; const output = await html();
         expect(output).toContain(title); expect(output).toContain(`/manage/${path}/document`);
+        expect(output).toMatch(/<a [^>]*href="\/manage"[^>]*>← 관리 허브<\/a>/);
         expect(output).toContain("data-managed-list"); expect(output).not.toContain('role="alert"');
+    });
+    it("숨김이면 사진만 흐리게 하고 작은 글씨의 하한과 이력 안내를 지킨다", async () => {
+        const photo = { _type: "image", asset: { _ref: "image-abcdef-300x400-jpg" } };
+        rows = [{ ...row(), isActive: false, [image]: photo }];
+        const output = await html();
+        expect(output).toMatch(/data-thumbnail-src="[^"]+" class="object-cover opacity-50"/);
+        expect(output.match(/opacity-50/g)).toHaveLength(1);
+        expect(output).toMatch(/<span class="[^"]*text-xs [^"]*text-neutral-600[^"]*">숨김<\/span>/);
+        if (type !== "studioSpace") {
+            expect(output).toContain("‘변경 이력 보기’에서 직접 되돌릴 수 있어요.");
+            expect(output).not.toContain("문서 이력에서");
+        }
+        rows = [{ ...row(), isActive: true, [image]: photo }];
+        expect(await html()).not.toContain("opacity-50");
     });
     it("명시적 빈 목록만 정상 빈 상태로 표시한다", async () => {
         expect(await html()).toContain("아직 등록된");
@@ -65,6 +79,11 @@ describe.each(cases)("$type 목록 원본 읽기", ({ type, path, page, title, f
     it("실제 휴지통에서는 복원 버튼을 유지하고 개수를 재조회하지 않는다", async () => {
         rows = [row(true)]; const output = await html(true);
         expect(output).toContain("복원"); expect(fetch).toHaveBeenCalledTimes(1);
+        expect(output).not.toContain(">숨김</span>");
+        if (type === "instructor") {
+            expect(output).toContain("완전 삭제");
+            expect(output).toContain("/admin");
+        }
     });
     it("쓰기 설정이 없으면 정상 목록을 읽되 변경 버튼은 표시하지 않는다", async () => {
         writable.value = false; rows = [row()]; const output = await html();

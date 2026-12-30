@@ -98,15 +98,15 @@ export default async function WorksListPage({ searchParams }: { searchParams: Pr
                         search: [w.title, w.artist, w.releaseDate].filter(Boolean).join(" "),
                         status: hidden ? "hidden" as const : "public" as const,
                         node: (
-                        <div className={`flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all ${hidden ? "opacity-50" : ""}`}>
+                        <div className="flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all">
                             <Link href={`/manage/works/${encodeURIComponent(w._id)}`} className="flex items-center gap-4 flex-1 min-w-0 p-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
                                 <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-neutral-100 shrink-0">
-                                    {thumbnail && <Image src={thumbnail} alt="" fill sizes="56px" className="object-cover" />}
+                                    {thumbnail && <Image src={thumbnail} alt="" fill sizes="56px" className={hidden ? "object-cover opacity-50" : "object-cover"} />}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
                                         <p className="font-bold text-base truncate">{w.title ?? "(제목 없음)"}</p>
-                                        {hidden && !isTrashView && <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
+                                        {hidden && !isTrashView && <span className="shrink-0 text-xs font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
                                     </div>
                                     <p className="text-sm text-neutral-500 truncate">
                                         {w.artist}
@@ -129,7 +129,7 @@ export default async function WorksListPage({ searchParams }: { searchParams: Pr
             />
 
             <p className="text-sm text-neutral-500 mt-8 leading-relaxed border-t border-neutral-200 pt-4">
-                저장 실수로 내용이 잘못됐다면, 개발자에게 요청해 <code className="bg-neutral-100 text-neutral-700 px-1 rounded">/admin</code>의 문서 이력에서 이전 내용을 확인할 수 있어요.
+                잘못 저장했다면 항목을 누른 뒤 ‘변경 이력 보기’에서 직접 되돌릴 수 있어요.
             </p>
         </main>
     );

@@ -89,6 +89,12 @@ function ImageItem({ row, index, count, onMove, onRemove, onPicked }: { row: Ima
     );
 }
 
+/** 접힌 묶음 옆에 보일 한 줄 요약: "3개 · 기본 6,000, 회원 3,000" */
+function foldSummary(values: string[]): string {
+    const filled = values.map((v) => v.trim()).filter(Boolean);
+    return filled.length === 0 ? "비어 있음" : `${filled.length}개 · ${filled.join(", ")}`;
+}
+
 function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormData; mode: "create" | "edit"; onDiscard: () => void; session: ManagedFormSession }) {
     const isCreate = mode === "create";
     const { state, formAction, isPending } = session;
@@ -121,7 +127,7 @@ function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormDat
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
             <input type="hidden" name="kind" value={kind} />
@@ -131,13 +137,6 @@ function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormDat
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 
             <VisibilityBanner isActive={isActive} where="홈페이지 스튜디오 페이지" />
-            {!isCreate && (
-                <div className="flex justify-end">
-                    <a href={previewHref("/studio")} target="_blank" rel="noopener noreferrer" className="inline-block py-2 text-sm font-semibold text-neutral-600 hover:text-black underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-                        홈페이지에서 미리보기 ↗ (저장한 내용 기준)
-                    </a>
-                </div>
-            )}
 
             <Section step={1} title="기본 정보" help="연습실은 이름을 **W.L Studio [A Room]** 형태로 적으면 큰 제목이 A ROOM으로 나와요. 로비는 홈페이지에 **한 곳만** 보여요.">
                 {isCreate && (
@@ -186,6 +185,14 @@ function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormDat
                 )}
             </Section>
 
+            {!isCreate && (
+                <div className="flex justify-end">
+                    <a href={previewHref("/studio")} target="_blank" rel="noopener noreferrer" className="inline-block py-2 text-sm font-semibold text-neutral-600 hover:text-black underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+                        홈페이지에서 미리보기 ↗ (저장한 내용 기준)
+                    </a>
+                </div>
+            )}
+
             <Section id="images" tour="form-photo" step={2} title="사진" help="넘겨 보는 사진이에요. **첫 번째 사진**이 처음에 보이고, 순서는 ▲▼로 바꿔요." hint="홈페이지 사진 넘기기에 이 순서대로 나와요. 첫 번째 사진이 처음에 보여요.">
                 {images.length === 0 && <p className="text-sm text-neutral-500">아직 사진이 없어요. 아래에서 추가해 주세요.</p>}
                 {images.map((im, i) => (
@@ -206,7 +213,7 @@ function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormDat
                 )}
             </Section>
 
-            <Section id="prices" step={3} title="가격" help="라벨(기본·회원), 금액, 단위를 따로 적어요. 라벨과 금액이 모두 비어 있으면 저장할 때 빠져요." hint="예: 라벨 '기본' / 금액 '6,000' / 단위 '원 / 1H'. 라벨과 금액이 모두 비면 저장할 때 빠져요.">
+            <Section id="prices" step={3} title="가격" fold={{ defaultOpen: isCreate, summary: foldSummary(prices.map((p) => [p.label, p.value].filter(Boolean).join(" "))) }} hint="예: 라벨 '기본' / 금액 '6,000' / 단위 '원 / 1H'. 라벨과 금액이 모두 비면 저장할 때 빠져요.">
                 {prices.map((p, i) => (
                     <div key={p.key} className="rounded-xl border border-neutral-200 p-4 space-y-3">
                         <div className="flex items-center justify-between gap-3">
@@ -233,11 +240,11 @@ function SpaceFormInner({ data, mode, onDiscard, session }: { data: SpaceFormDat
                 )}
             </Section>
 
-            <Section id="features" step={4} title={isLobby ? "이용 규칙·특징" : "장비·특징"} hint="한 줄씩 적어 주세요. 홈페이지에 줄 앞에 — 표시와 함께 나와요. 비워 둔 줄은 저장할 때 빠져요.">
+            <Section id="features" step={4} title={isLobby ? "이용 규칙·특징" : "장비·특징"} fold={{ defaultOpen: isCreate, summary: foldSummary(features) }} hint="한 줄씩 적어 주세요. 홈페이지에 줄 앞에 — 표시와 함께 나와요. 비워 둔 줄은 저장할 때 빠져요.">
                 <LinesEditor lines={features} onChange={apply(setFeatures)} label="특징" placeholder="예: 삼익 업라이트 피아노" />
             </Section>
 
-            <Section id="notes" step={5} title="안내 문구" help="붉은 글씨로 맨 아래에 나와요. 없으면 비워 두세요." hint="붉은 글씨로 맨 아래에 나와요. 없으면 비워 두세요. (예: * 방음문 사용 안내)">
+            <Section id="notes" step={5} title="안내 문구" fold={{ defaultOpen: isCreate, summary: foldSummary(notes) }} hint="붉은 글씨로 맨 아래에 나와요. 없으면 비워 두세요. (예: * 방음문 사용 안내)">
                 <LinesEditor lines={notes} onChange={apply(setNotes)} label="안내 문구" placeholder="예: * 방음문: 열때는 아래로…" />
             </Section>
 

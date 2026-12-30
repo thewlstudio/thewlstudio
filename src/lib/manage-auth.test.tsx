@@ -2,6 +2,8 @@ import { createHmac } from "node:crypto";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession, destroySession, generateSecret, getSessionExpiry, isAuthenticated, isManageConfigured, requireAuth } from "./manage-auth";
+import { renderToStaticMarkup } from "react-dom/server";
+import LoginForm, { type LoginState } from "@/app/manage/login/LoginForm";
 import LoginPage from "@/app/manage/login/page";
 import { logout } from "@/app/manage/actions";
 
@@ -124,21 +126,53 @@ describe("관리 세션 발급·검증", () => {
     });
 });
 
-type Props = { children?: ReactNode; action?: unknown; name?: string; type?: string; autoComplete?: string; role?: string };
+type Props = { children?: ReactNode; loginAction?: (previous: LoginState, data: FormData) => Promise<LoginState> };
 function elements(node: ReactNode): ReactElement<Props>[] {
     return Children.toArray(node).flatMap((child) => isValidElement<Props>(child) ? [child, ...elements(child.props.children)] : []);
 }
-async function loginAction() {
-    const page = await LoginPage({ searchParams: Promise.resolve({}) });
-    const action = elements(page).find((child) => child.type === "form")!.props.action;
+async function loginAction(reauth?: string) {
+    const page = await LoginPage({ searchParams: Promise.resolve({ reauth }) });
+    const action = elements(page).find((child) => child.type === LoginForm)!.props.loginAction!;
     expect(action).toBeTypeOf("function");
-    return action as (data: FormData) => Promise<never>;
+    return (data: FormData, previous: LoginState = null) => action(previous, data);
 }
 describe("실제 로그인 페이지와 로그아웃 액션", () => {
-    it("로그인 입력은 비밀번호 자동완성 용도를 선언하고 오류는 알림으로 표시한다", async () => {
-        const page = await LoginPage({ searchParams: Promise.resolve({ error: "1" }) });
-        expect(elements(page).find((child) => child.type === "input")?.props).toMatchObject({ name: "password", type: "password", autoComplete: "current-password" });
-        expect(elements(page).some((child) => child.props.role === "alert")).toBe(true);
+    it("연장 요청에 성공·만료 쿼리를 더해도 비밀번호 입력 폼만 나온다", async () => {
+        state.value = token(clock + 60000);
+        const searchParams = Promise.resolve({ reauth: "1", success: "1", expiresAt: String(clock + duration) });
+        const html = renderToStaticMarkup(await LoginPage({ searchParams }));
+        expect(html).toContain('name="password"');
+        expect(html).toContain('type="password"');
+        expect(html).toContain('autoComplete="current-password"');
+        expect(html).not.toContain("로그인이 연장되었어요.");
+        expect(jar.set).not.toHaveBeenCalled();
+    });
+    it.each([{ reauth: "01" }, { reauth: "true" }, { reauth: ["1", "1"] }, { reauth: "/manage" }])("연장은 정확히 1만 허용한다 %#", async (query) => {
+        state.value = token(clock + 60000);
+        await expect(LoginPage({ searchParams: Promise.resolve(query) })).rejects.toMatchObject({ digest: "TEST_REDIRECT" });
+        expect(navigate).toHaveBeenCalledExactlyOnceWith("/manage");
+    });
+    it.each([60000, -1])("기존 만료까지 %i ms일 때 재인증하면 새 쿠키의 만료 시각만 반환한다", async (offset) => {
+        state.value = token(clock + offset);
+        const action = await loginAction("1");
+        const data = new FormData(); data.set("password", testPassword); data.set("next", "https://other.example");
+        expect(await action(data)).toEqual({ expiresAt: clock + duration });
+        expect(jar.set).toHaveBeenCalledTimes(1);
+        expect(state.value).toBe(token(clock + duration));
+        expect(await getSessionExpiry()).toBe(clock + duration);
+        expect(navigate).not.toHaveBeenCalled();
+    });
+    it("연장 실패는 이전 결과를 신뢰하지 않고 유효한 기존 쿠키도 건드리지 않는다", async () => {
+        state.value = token(clock + 60000);
+        const action = await loginAction("1");
+        const data = new FormData(); data.set("password", "wrong");
+        const result = action(data, { expiresAt: clock + duration });
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(await result).toEqual({ error: "비밀번호가 맞지 않아요. 다시 확인해 주세요." });
+        expect(await getSessionExpiry()).toBe(clock + 60000);
+        expect(jar.set).not.toHaveBeenCalled();
+        expect(jar.delete).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
     });
     it("로그인 성공은 쿠키를 발급한 뒤 고정 관리 허브로 이동한다", async () => {
         const action = await loginAction();
@@ -148,13 +182,12 @@ describe("실제 로그인 페이지와 로그아웃 액션", () => {
         expect(jar.set.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0]);
         expect(await isAuthenticated()).toBe(true);
     });
-    it("로그인 실패는 쿠키 없이 고정 오류 주소로 이동한다", async () => {
+    it("로그인 실패는 쿠키 발급이나 주소 변경 없이 오류만 반환한다", async () => {
         const action = await loginAction();
         const result = action(new FormData());
-        const assertion = expect(result).rejects.toMatchObject({ digest: "TEST_REDIRECT" });
         await vi.advanceTimersByTimeAsync(1500);
-        await assertion;
-        expect(navigate).toHaveBeenCalledExactlyOnceWith("/manage/login?error=1");
+        expect(await result).toEqual({ error: "비밀번호가 맞지 않아요. 다시 확인해 주세요." });
+        expect(navigate).not.toHaveBeenCalled();
         expect(jar.set).not.toHaveBeenCalled();
     });
     it("이미 인증된 방문자는 로그인 폼 대신 관리 허브로 이동한다", async () => {
@@ -165,7 +198,8 @@ describe("실제 로그인 페이지와 로그아웃 액션", () => {
     it("설정되지 않은 상태에서는 로그인 폼을 만들지 않는다", async () => {
         vi.stubEnv("MANAGE_PASSWORD", "");
         const page = await LoginPage({ searchParams: Promise.resolve({}) });
-        expect(elements(page).some((child) => child.type === "form")).toBe(false);
+        expect(renderToStaticMarkup(page)).not.toContain("<form");
+        expect(renderToStaticMarkup(page)).toContain("설정이 필요해요");
         expect(navigate).not.toHaveBeenCalled();
     });
     it("로그아웃은 쿠키를 지운 뒤 로그인 페이지로 이동한다", async () => {

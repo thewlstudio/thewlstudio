@@ -1,5 +1,7 @@
 "use client";
 
+import HelpTip from "./HelpTip";
+
 /** 저장 막대 위 한 줄 안내. 공개면 바로 반영, 숨김이면 홈페이지에 안 나온다고 알려 준다. */
 export function saveNote(isCreate: boolean, isActive: boolean): string {
     const verb = isCreate ? "추가" : "저장";
@@ -19,11 +21,11 @@ export function VisibilityBanner({ isActive, where }: { isActive: boolean; where
 /** 강사·Crew·Works·Studio 공통 "공개 상태" 선택. 문구와 모양을 한 곳에서 맞춘다. */
 export function VisibilityField({ isActive, onChange, where }: { isActive: boolean; onChange: (next: boolean) => void; where: string }) {
     return (
-        <fieldset id="visibility" tabIndex={-1} data-tour="form-visibility">
-            <legend className="text-sm font-bold mb-1.5">공개 상태</legend>
-            <p className="text-sm text-neutral-600 mb-2 leading-relaxed">
-                <strong>홈페이지에서 숨김</strong>을 선택하면 {where}에는 나오지 않고, 저장 후 ‘홈페이지에서 미리보기’로 확인할 수 있어요.
-            </p>
+        <fieldset id="visibility" tabIndex={-1} data-tour="form-visibility" aria-labelledby="visibility-title">
+            <legend className="mb-1.5 flex items-center gap-2 text-sm font-bold">
+                <span id="visibility-title">공개 상태</span>
+                <HelpTip title="공개 상태" body={`**홈페이지에서 숨김**을 선택하면 ${where}에는 나오지 않고, 저장 후 ‘홈페이지에서 미리보기’로 확인할 수 있어요.`} />
+            </legend>
             <p className="text-sm text-neutral-600 mb-2 leading-relaxed">
                 숨겨도 데이터는 공개돼요. 비밀번호나 개인정보는 적지 마세요.
             </p>

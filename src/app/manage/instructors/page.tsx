@@ -124,7 +124,7 @@ export default async function InstructorListPage({
             {!isTrashView && instructors.length === 0 && (
                 <EmptyState
                     title="아직 등록된 강사가 없어요"
-                    body="강사를 추가하면 홈페이지 Class 페이지에 나와요. 이름, 분야, 사진 3장으로 시작해요."
+                    body="강사를 추가하면 홈페이지 Class 페이지에 나와요. 이름, 분야, 목록 사진 한 장으로 시작해요."
                     actionHref={writeReady ? "/manage/instructors/new" : undefined}
                     actionLabel={writeReady ? "+ 첫 강사 만들기" : undefined}
                 />
@@ -143,7 +143,7 @@ export default async function InstructorListPage({
                             status: isHidden ? "hidden" : "public",
                         node: (
                             <div
-                                className={`flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all ${isHidden ? "opacity-50" : ""}`}
+                                className="flex items-stretch gap-3 bg-white rounded-2xl border border-neutral-200 hover:border-black hover:shadow-sm transition-all"
                             >
                                 {!isTrashView && writeReady && (
                                     <div className="flex items-center pl-2">
@@ -168,7 +168,7 @@ export default async function InstructorListPage({
                                                 alt=""
                                                 fill
                                                 sizes="56px"
-                                                className="object-cover"
+                                                className={isHidden ? "object-cover opacity-50" : "object-cover"}
                                             />
                                         )}
                                     </div>
@@ -178,7 +178,7 @@ export default async function InstructorListPage({
                                                 {instructor.instructorName ?? "(이름 없음)"}
                                             </p>
                                             {isHidden && !isTrashView && (
-                                                <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">
+                                                <span className="shrink-0 text-xs font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">
                                                     숨김
                                                 </span>
                                             )}
@@ -211,9 +211,7 @@ export default async function InstructorListPage({
             )}
 
             <p className="text-sm text-neutral-500 mt-8 leading-relaxed border-t border-neutral-200 pt-4">
-                저장 실수로 내용이 잘못됐다면, 개발자에게 요청해{" "}
-                <code className="bg-neutral-100 text-neutral-700 px-1 rounded">/admin</code>의 문서 이력에서 이전 내용을
-                확인할 수 있어요.
+                잘못 저장했다면 항목을 누른 뒤 ‘변경 이력 보기’에서 직접 되돌릴 수 있어요.
             </p>
         </main>
     );

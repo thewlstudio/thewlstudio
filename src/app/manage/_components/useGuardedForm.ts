@@ -4,6 +4,7 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { isFormPending, setFormDirty, setFormPending } from "@/lib/formDirtyGuard";
 import { eulReul } from "@/lib/josa";
 import { listenForManageHistoryLeave } from "./manageHistoryGuard";
+import { openFolds } from "./openFolds";
 import { isManageMutationPending } from "@/lib/manage-mutation-lock";
 
 type FieldError = { id: string; label: string };
@@ -67,6 +68,22 @@ export function useGuardedForm(state: FormState, formAction: (data: FormData) =>
         return () => window.removeEventListener("keydown", onKey);
     }, []);
 
+    // 여백 규칙(manage.css)만으로 부족한 키 큰 글 칸: Tab으로 옮긴 칸이 저장 막대에 걸리면 그만큼 올린다
+    useEffect(() => {
+        const onKeyUp = (e: KeyboardEvent) => {
+            if (e.key !== "Tab") return;
+            const el = document.activeElement;
+            const bar = document.querySelector('[data-tour="form-save-bar"]');
+            if (!el || !bar || bar.contains(el) || !el.closest("form[data-manage-form]")) return;
+            const box = el.getBoundingClientRect();
+            const hidden = box.bottom - bar.getBoundingClientRect().top;
+            // 화면보다 큰 칸은 첫 줄이 위로 밀려나지 않는 만큼만 올린다
+            if (hidden > 0) window.scrollBy(0, Math.min(hidden + 16, Math.max(0, box.top - 96)));
+        };
+        window.addEventListener("keyup", onKeyUp);
+        return () => window.removeEventListener("keyup", onKeyUp);
+    }, []);
+
     // ── 제출 전 필수 칸 검사 ──
     const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
     const validateOnSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -106,6 +123,8 @@ export function useGuardedForm(state: FormState, formAction: (data: FormData) =>
         });
         if (Object.keys(found).length > 0) {
             setClientErrors(found);
+            // 접어 둔 묶음 안의 오류도 바로 보이게 한다
+            for (const id of Object.keys(found)) openFolds(document.getElementById(id));
             const target = first as HTMLElement | null;
             target?.scrollIntoView({ behavior: "smooth", block: "center" });
             target?.focus({ preventScroll: true });
@@ -122,6 +141,7 @@ export function useGuardedForm(state: FormState, formAction: (data: FormData) =>
     const summaryRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (state && !state.ok && state.fields && state.fields.length > 0) {
+            for (const f of state.fields) openFolds(document.getElementById(f.id));
             summaryRef.current?.focus();
             summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         }

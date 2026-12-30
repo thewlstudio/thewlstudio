@@ -5,11 +5,10 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Rich from "../Rich";
 import { tourForPath, type TourDef, type TourStep } from "./tours";
-import { tourStorage } from "./storage";
 
 /**
  * 화면 안내(투어) 엔진. 설계: docs/ONBOARDING_DESIGN.md
- * - 화면에 처음 들어오면(자동 안내를 끄지 않았다면) 잠시 뒤 시작하고, 상단 "이 화면 안내" 버튼으로 언제든 다시 본다.
+ * - 저절로 뜨지 않는다. 상단 "이 화면 안내" 버튼을 눌렀을 때만 시작한다.
  * - 대상 요소를 밝게 남기고 나머지는 어둡게 하되, 클릭은 막지 않는다. Esc·건너뛰기로 언제든 닫는다.
  * - 키보드: → 다음, ← 이전, Esc 닫기. 말풍선은 대화상자로 읽히고 단계 위치를 스크린 리더에 알린다.
  */
@@ -48,40 +47,22 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     const [run, setRun] = useState<{ tourId: string; steps: Resolved[] } | null>(null);
     const lastFocus = useRef<HTMLElement | null>(null);
 
-    const begin = useCallback(
-        (auto: boolean) => {
-            if (!tour) return false;
-            const steps = resolveSteps(tour);
-            if (steps.length === 0) return false;
-            if (!auto) lastFocus.current = document.activeElement as HTMLElement | null;
-            tourStorage.markSeen(tour.id);
-            setRun({ tourId: tour.id, steps });
-            return true;
-        },
-        [tour],
-    );
-
-    // 화면이 바뀌면 진행 중이던 안내는 닫고, 처음 보는 화면이면 잠시 뒤 자동으로 시작한다
+    // 화면이 바뀌면 진행 중이던 안내는 닫는다. 새 화면에서 저절로 시작하지는 않는다.
     const [lastPath, setLastPath] = useState(pathname);
     if (pathname !== lastPath) {
         setLastPath(pathname);
         setRun(null);
     }
-    useEffect(() => {
-        if (!tour || tourStorage.hasSeen(tour.id) || tourStorage.isAutoOff()) return;
-        let tries = 0;
-        let timer: ReturnType<typeof setTimeout>;
-        const attempt = () => {
-            // 대상이 아직 그려지지 않았으면 한 번 더 기다린다
-            if (!begin(true) && tries++ < 2) timer = setTimeout(attempt, 900);
-        };
-        timer = setTimeout(attempt, 700);
-        return () => clearTimeout(timer);
-    }, [tour, begin]);
 
     const start = useCallback(() => {
-        if (!begin(false)) window.alert("이 화면에는 지금 안내할 항목이 없어요.");
-    }, [begin]);
+        const steps = tour ? resolveSteps(tour) : [];
+        if (!tour || steps.length === 0) {
+            window.alert("이 화면에는 지금 안내할 항목이 없어요.");
+            return;
+        }
+        lastFocus.current = document.activeElement as HTMLElement | null;
+        setRun({ tourId: tour.id, steps });
+    }, [tour]);
 
     const close = useCallback(() => {
         setRun(null);
@@ -104,7 +85,6 @@ function Overlay({ steps, onClose }: { steps: Resolved[]; onClose: () => void })
     const titleId = useId();
     const bodyId = useId();
     const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
-    const [autoOff, setAutoOff] = useState(() => tourStorage.isAutoOff());
 
     const cur = steps[index];
     const last = index === steps.length - 1;
@@ -218,21 +198,6 @@ function Overlay({ steps, onClose }: { steps: Resolved[]; onClose: () => void })
                 <p id={bodyId} className="text-sm text-neutral-700 leading-relaxed break-keep">
                     <Rich text={cur.step.body} />
                 </p>
-
-                {index === 0 && (
-                    <label className="flex items-center gap-2 mt-3 text-xs text-neutral-600 cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={autoOff}
-                            onChange={(e) => {
-                                setAutoOff(e.target.checked);
-                                tourStorage.setAutoOff(e.target.checked);
-                            }}
-                            className="w-4 h-4 accent-black"
-                        />
-                        앞으로 안내를 자동으로 보지 않기
-                    </label>
-                )}
 
                 <div className="flex items-center justify-between gap-2 mt-4">
                     <button type="button" onClick={onClose} className="h-10 px-2 text-sm font-semibold text-neutral-600 hover:text-black underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded-sm">

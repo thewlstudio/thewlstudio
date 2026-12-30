@@ -1,0 +1,13 @@
+/*
+ * 관리 화면 전용. 화면 아래에 고정된 저장 막대가 입력칸을 가리지 않게 한다.
+ * 저장 막대가 있는 화면에서만 적용되고, 막대 자체와 공개 페이지에는 영향이 없다.
+ */
+main:has([data-tour="form-save-bar"]) {
+  padding-bottom: 12rem;
+}
+
+/* Tab·오류 이동처럼 브라우저가 칸을 화면 안으로 옮길 때 위 안내 띠와 아래 저장 막대만큼 더 띄운다 */
+html:has([data-tour="form-save-bar"]) {
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: 11rem;
+}

@@ -163,6 +163,15 @@ describe("Studio 안내 원본 키의 폼 직렬화", () => {
 });
 
 describe("Studio 실제 폼의 JSON 스냅샷", () => {
+    it.each(["edit", "create"] as const)("%s — 가격·장비·안내 문구는 수정할 때만 접고 값을 모두 보낸다", async (mode) => {
+        const data = { ...space, prices: [{ key: "price", label: "기본", value: "1000", unit: "원" }], features: ["피아노"], notes: ["주의"] };
+        await render(<SpaceForm mode={mode} data={data} />);
+        for (const id of ["prices", "features", "notes"]) {
+            expect(host.querySelector<HTMLDetailsElement>(`details#${id}`)?.open).toBe(mode === "create");
+        }
+        const payload = JSON.parse(String(new FormData(form()).get("listsJson")));
+        expect(payload).toMatchObject({ prices: [{ _key: "price", label: "기본", value: "1000", unit: "원" }], features: ["피아노"], notes: ["주의"] });
+    });
     it.each(["space", "info"] as const)("%s — 실제 폼이 내보내는 완전한 JSON은 구조 검사를 통과한다", async (area) => {
         const info = area === "info";
         const check = info ? studioInfoShapeError : studioSpaceShapeError;
@@ -241,8 +250,10 @@ describe("배열 키 오류 후 폼 입력 보존", () => {
         await render(isPrice ? <SpaceForm data={{ ...space, prices: [{ key: "original", label: "기본", value: "1000", unit: "원" }] }} /> : <CrewForm data={{ _id: "c1", _rev: "v1", isActive: true, name: "CREW", koName: "크루", role: "역할", slug: "crew", imageUrl: null, links: [{ key: "original", url: "https://example.com", iconRef: "" }], sections: [] }} />);
         await input("name", "수정한 이름");
         const before = field(id).value;
+        if (isPrice) expect(field(id).closest("details")?.open).toBe(false);
         await submit();
         expect(save).toHaveBeenCalledTimes(1);
+        if (isPrice) expect(field(id).closest("details")?.open).toBe(true);
         expect(host.textContent).toContain("중복되어 저장하지 않았어요");
         expect(host.textContent).toContain("저장하지 않은 변경사항");
         expect(field("name").value).toBe("수정한 이름");
@@ -379,8 +390,20 @@ describe("6개 관리 폼의 실패 복구", () => {
         expect((field("imageFile") as HTMLInputElement).required).toBe(true);
         expect((field("modalImageFile") as HTMLInputElement).required).toBe(false);
         expect((field("bgImageFile") as HTMLInputElement).required).toBe(false);
+        expect(field("bgImageFile").closest("details")?.open).toBe(false);
         expect(host.textContent).not.toContain("마우스를 올렸을 때");
         expect(host.textContent).not.toContain("총 3장");
+    });
+    it("강사 배경 사진은 접혀 있어도 폼에 포함되고 저장 오류가 나면 펼쳐진다", async () => {
+        save.mockResolvedValue({ ok: false, error: "사진을 확인해 주세요.", fields: [{ id: "bgImageFile", label: "배경 사진" }] });
+        await render(cases[0].node);
+        const fold = field("bgImageFile").closest("details")!;
+        expect(fold.open).toBe(false);
+        expect(fold.querySelector("summary")?.textContent).toContain("배경 사진");
+        expect(new FormData(form()).has("bgImageFile")).toBe(true);
+        await input(cases[0].id, "바꾼 이름");
+        await submit();
+        expect(fold.open).toBe(true);
     });
     it("강사 사진별 자르기 버튼은 해당 사진 입력 옆에 하나씩만 있다", async () => {
         await render(cases[0].node);
@@ -408,8 +431,10 @@ describe("6개 관리 폼의 실패 복구", () => {
         Object.defineProperty(el, "files", { configurable: true, value: [selected] });
         await act(async () => el.dispatchEvent(new Event("change", { bubbles: true })));
         expect(host.textContent).toContain("사진을 준비하는 중");
+        if (id === "bgImageFile") expect(el.closest("details")?.open).toBe(false);
         await submit();
         expect(save).not.toHaveBeenCalled();
+        if (id === "bgImageFile") expect(el.closest("details")?.open).toBe(true);
         await act(async () => finish({ file: selected }));
         await submit();
         expect(save).toHaveBeenCalledTimes(1);

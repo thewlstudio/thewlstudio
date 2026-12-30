@@ -86,7 +86,7 @@ function StudioInfoFormInner({ data, onDiscard, session }: { data: StudioInfoFor
 
     return (
         <FieldErrorsProvider value={clientErrors}>
-        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
+        <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="dataJson" value={dataJson} />
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />

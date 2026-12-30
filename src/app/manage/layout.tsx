@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./manage.css";
 import { getSessionExpiry } from "@/lib/manage-auth";
 import { ToastProvider } from "./_components/Toast";
 import SessionWatcher from "./_components/SessionWatcher";
@@ -21,9 +22,10 @@ export default async function ManageLayout({ children }: { children: React.React
         <div className="bg-neutral-50 text-black min-h-screen">
             <ToastProvider>
                 <TourProvider>
+                    {/* 만료 안내는 화면 맨 위에서 자리를 차지해 제목·이동 링크를 가리지 않는다 */}
+                    {expiresAt && <SessionWatcher expiresAt={expiresAt} />}
                     {children}
                     <ChecklistTracker />
-                    {expiresAt && <SessionWatcher expiresAt={expiresAt} />}
                 </TourProvider>
             </ToastProvider>
         </div>

@@ -29,11 +29,10 @@ export default async function StudioInfoPage() {
     const writeReady = isWriteConfigured();
 
     return (
-        <main id="main-content" className="max-w-2xl mx-auto px-5 py-8 md:py-12">
-            <ManageNav title="스튜디오 안내 관리" />
-            <div className="mb-6">
-                <h2 className="text-2xl md:text-3xl font-black tracking-tight">서비스·장비·멤버십·이용 안내</h2>
-                <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
+        <main id="main-content" className="max-w-2xl mx-auto px-5 pt-4 md:pt-10">
+            <ManageNav title="서비스·장비·멤버십·이용 안내" eyebrow="스튜디오 안내 관리" back={{ href: "/manage/studio", label: "스튜디오 공간 목록" }} />
+            <div className="mb-5">
+                <p className="text-sm text-neutral-600 mt-1 leading-relaxed">
                     스튜디오 페이지의 연습실·로비 카드를 뺀 나머지 내용이에요. (연습실·로비는 목록에서 따로 관리해요.)
                 </p>
                 {readState.kind !== "blocked" && <UpdatedAt iso={raw?._updatedAt as string | undefined} historyHref={`/manage/history/studio-info/studioInfo`} />}

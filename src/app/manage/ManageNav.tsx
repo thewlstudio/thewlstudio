@@ -10,7 +10,7 @@ import { callManageAction } from "./_components/callManageAction";
 
 /**
  * /manage 하위 화면(로그인 화면 제외)에서 공통으로 쓰는 상단 바.
- * 허브로 돌아가는 링크 + 현재 화면 제목 + 로그아웃을 한 곳에서 관리한다.
+ * 허브(수정 화면은 목록)로 돌아가는 링크 + 현재 화면 제목 + 로그아웃을 한 곳에서 관리한다.
  *
  * 강사 수정/생성 화면처럼 폼에 미저장 변경사항이 있을 수 있는 페이지에서도
  * 그대로 쓰이므로, 두 액션(허브로 이동 / 로그아웃) 모두 formDirtyGuard를
@@ -21,29 +21,30 @@ import { callManageAction } from "./_components/callManageAction";
 export default function ManageNav({
     title,
     showHubLink = true,
+    back = { href: "/manage", label: "관리 허브" },
+    eyebrow,
 }: {
     title: string;
     showHubLink?: boolean;
+    /** 왼쪽 위 되돌아가기 링크. 목록이 있는 수정 화면은 그 목록을 가리킨다. */
+    back?: { href: string; label: string };
+    /** 제목 위 작은 글씨. 수정 화면은 "작업물 수정"처럼 지금 하는 일을 적고 제목에는 항목 이름을 쓴다. */
+    eyebrow?: string;
 }) {
     const mutation = useManageMutation();
     const [error, setError] = useState<string | null>(null);
     return (
-        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-8">
-            <div className="min-w-[13rem] flex-1">
-                {showHubLink && (
-                    <Link
-                        href="/manage"
-                        className="inline-block mb-1 py-2 text-sm font-semibold text-neutral-500 hover:text-black underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded-sm"
-                    >
-                        ← 관리 허브
-                    </Link>
-                )}
-                <p className="text-[10px] font-bold tracking-[0.35em] text-neutral-500 uppercase mb-1.5">
-                    White Light Studio
-                </p>
-                <h1 className="text-2xl md:text-3xl font-black tracking-tight break-keep">{title}</h1>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 ml-auto">
+        <header className={eyebrow ? "" : "mb-8"}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+            {showHubLink && (
+                <Link
+                    href={back.href}
+                    className="min-h-11 flex items-center text-sm font-semibold text-neutral-500 hover:text-black underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded-sm"
+                >
+                    ← {back.label}
+                </Link>
+            )}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
             <TourButton />
             <Link
                 data-tour="nav-help"
@@ -73,6 +74,13 @@ export default function ManageNav({
                 {error && <p role="alert" className="text-sm font-semibold text-red-600 mt-1">{error}</p>}
             </form>
             </div>
+            </div>
+            {eyebrow ? (
+                <p className="mt-1 text-sm font-bold text-neutral-600">{eyebrow}</p>
+            ) : (
+                <p className="mt-1 mb-1.5 text-[10px] font-bold tracking-[0.35em] text-neutral-500 uppercase">White Light Studio</p>
+            )}
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight break-words [word-break:keep-all]">{title}</h1>
         </header>
     );
 }
