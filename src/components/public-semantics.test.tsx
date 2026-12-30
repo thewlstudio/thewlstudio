@@ -97,7 +97,17 @@ describe('공개 페이지의 의미 구조', () => {
         await render(<><Hero /><About /></>); expectOutline();
         const photos = [...host.querySelectorAll<HTMLImageElement>('#about img')];
         expect(photos.map((photo) => photo.alt)).toEqual(['화이트라이트 스튜디오 로비', '화이트라이트 스튜디오 A룸', '화이트라이트 스튜디오 C룸', '화이트라이트 스튜디오 D룸', '화이트라이트 스튜디오 B룸']);
-        expect(host.querySelector('#about [aria-hidden="true"]')?.textContent?.trim()).toBe('PRODUCER');
+        expect(host.querySelector('#about')!.textContent).not.toContain('PRODUCER');
+        expect([...host.querySelectorAll('span')].filter((span) => span.textContent?.trim() === 'Scroll')).toHaveLength(1);
+    });
+    it.each([['', null], ['   ', null], ['1', '01'], ['0', '00'], ['12', '12'], ['A', 'A'], ['VIP', 'VIP']])('회원권 번호 %s는 빈 값일 때 요소도 숨기고 한 자리 숫자만 보정한다', async (num, expected) => {
+        const info = { ...FALLBACK_INFO, memberships: [{ ...FALLBACK_INFO.memberships[0], num }] };
+        await render(<StudioClient rooms={[]} lobby={null} info={info} />);
+        const label = host.querySelector('#membership h3')!;
+        expect(label.textContent).toBe(info.memberships[0].label);
+        const number = label.parentElement!.querySelector(':scope > span');
+        if (expected === null) expect(number).toBeNull();
+        else expect(number?.textContent).toBe(expected);
     });
     it('Studio의 가격·장식 문구는 제목이 아니고 멤버십 항목은 구역 아래에 놓인다', async () => {
         await render(<StudioClient rooms={FALLBACK_ROOMS} lobby={FALLBACK_LOBBY} info={FALLBACK_INFO} />); expectOutline();

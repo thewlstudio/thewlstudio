@@ -117,6 +117,31 @@ afterEach(async () => {
 });
 
 describe("공개 메뉴의 실제 표시 수명", () => {
+    it.each([
+        ["/", "/", "page"], ["/studio", "/studio", "page"], ["/works", "/works", "page"],
+        ["/crew", "/crew", "page"], ["/class", "/class", "page"], ["/contact", "/contact", "page"],
+        ["/works/x", "/works", "true"], ["/crew/x", "/crew", "true"], ["/works-other", null, null],
+    ])("%s에서는 오버레이의 해당 메뉴 한 곳에만 현재 위치를 표시한다", async (path, active, current) => {
+        mocks.pathname = path!;
+        await render(<HeaderPage />);
+        expect(host.querySelector("header [aria-current]")).toBeNull();
+        await click(openMenu());
+        const overlay = dialog();
+        const links = [...overlay.querySelectorAll<HTMLAnchorElement>("a[href]")];
+        expect(overlay.querySelectorAll("[aria-current]")).toHaveLength(active ? 1 : 0);
+        const logo = links[0];
+        expect(logo.getAttribute("href")).toBe("/");
+        expect(logo.hasAttribute("aria-current")).toBe(false);
+        for (const link of links.slice(1)) {
+            const href = link.getAttribute("href")!;
+            const selected = href === active;
+            expect(link.getAttribute("aria-current"), href).toBe(selected ? current : null);
+            if (!href.startsWith("/")) continue;
+            const label = link.querySelector("h3, span") ?? link;
+            expect(label.classList.contains(selected ? "text-white" : "text-neutral-400"), href).toBe(true);
+            expect(label.classList.contains(selected ? "text-neutral-400" : "text-white"), href).toBe(false);
+        }
+    });
     it.each(["menu", "modal"])("%s 포털의 기존 인라인 표시 값과 우선순위를 재표시 때 복원한다", async (mode) => {
         const frame = (suspended: boolean) => <Suspense fallback={<p>로딩</p>}><PendingPage suspended={suspended}>{mode === "menu" ? <HeaderPage /> : <ClassClient initialInstructors={[instructor]} />}</PendingPage></Suspense>;
         await render(frame(false));

@@ -479,7 +479,13 @@ describe("공개 콘텐츠 렌더링의 주소 경계", () => {
         await render(<WorkDetailClient initialWork={{ ...work, youtubeUrl: "javascript:alert(1)", instagramId: "invalid/name", instagramUrl: "https://user:pass@example.com", contentBlocks: [
             { _key: "credit", _type: "creditGridBlock", sections: [{ items: [{ value: "크레딧", linkText: "잘못된 링크", linkUrl: "javascript:alert(1)" }] }] },
         ] }} />);
-        expect(host.querySelectorAll('a[href]:not([href="/works"])')).toHaveLength(0);
+        const links = [...host.querySelectorAll<HTMLAnchorElement>("a[href]")];
+        expect(links.map((link) => [link.getAttribute("href"), link.textContent?.replace("←", "").trim()])).toEqual([
+            ["/works", "All Works"], ["/works", "Back to Works"],
+        ]);
+        const heading = host.querySelector("h1")!;
+        expect(links[0].compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(links[1].compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
         expect(host.textContent).toContain("잘못된 링크");
         expect(host.querySelector('a[href="#"]')).toBeNull();
     });

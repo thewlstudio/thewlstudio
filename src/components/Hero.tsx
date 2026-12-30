@@ -29,13 +29,13 @@ export default function Hero() {
                 className="relative w-full h-screen flex items-center justify-center overflow-hidden bg-black"
             >
                 {/* Background Logo — main visual centerpiece */}
-                <div className="absolute inset-0 z-0 scale-125 md:scale-110">
+                <div className="absolute inset-0 z-0 scale-[1.55] md:scale-110">
                     <Image
                         src="/images/studio_logo_2.png"
                         alt={`${SITE_NAME_KO} 로고`}
                         fill
                         className="object-contain"
-                        sizes="100vw"
+                        sizes="(max-width: 767px) 155vw, 100vw"
                         priority
                         fetchPriority="high"
                     />
@@ -77,24 +77,6 @@ export default function Hero() {
                     <p className="text-sm md:text-xl text-neutral-400 font-light tracking-widest uppercase">
                         Recording Music Studio • KOREA
                     </p>
-                </motion.div>
-
-                {/* Scroll indicator */}
-                <motion.div
-                    data-public-motion
-                    className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center justify-center opacity-70"
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={transitionFor({ delay: 0.6, duration: 1 })}
-                >
-                    <span className="text-[10px] tracking-widest text-white uppercase mb-2">Scroll</span>
-                    <motion.div
-                        data-public-motion
-                        className="w-[1px] h-16 bg-white"
-                        animate={scrollIndicatorAnimation}
-                        transition={transitionFor(scrollIndicatorTransition)}
-                    />
                 </motion.div>
             </section>
         </div>

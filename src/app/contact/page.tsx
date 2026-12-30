@@ -81,17 +81,18 @@ export default async function ContactPage() {
                         allowFullScreen
                         loading="lazy"
                     ></iframe>
+                </div>
 
-                    <div className="absolute bottom-6 right-6 z-10">
-                        <a
-                            href={settings.naverMapPlaceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-white text-black px-5 py-3 font-bold text-xs uppercase tracking-widest shadow-md hover:bg-black hover:text-white transition-colors border border-black/15 flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                        >
-                            Open in Naver Map ↗
-                        </a>
-                    </div>
+                {/* 지도 안의 확대·이동 버튼을 가리지 않도록 프레임 바깥에 둔다. */}
+                <div className="mt-5 flex justify-end">
+                    <a
+                        href={settings.naverMapPlaceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 hover:text-black border-b border-black/20 hover:border-black pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    >
+                        Open in Naver Map ↗
+                    </a>
                 </div>
             </div>
 

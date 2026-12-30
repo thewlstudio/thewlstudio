@@ -15,7 +15,7 @@ export default function Footer() {
                     </p>
                 </div>
 
-                <div className="md:text-right space-y-2 text-neutral-500 font-light">
+                <div className="md:text-right space-y-2 text-neutral-400 font-light">
                     <p className="text-xs tracking-wider">Designed &amp; Built for {SITE_NAME}</p>
                 </div>
             </div>

@@ -14,6 +14,12 @@ import { SITE_NAME } from "@/config/site";
 
 const emptySubscribe = () => () => {};
 
+/** 메뉴 안의 현재 위치. 해시 링크는 같은 페이지를 여러 번 가리키므로 대상에서 뺀다. */
+function currentLocation(pathname: string, href: string): "page" | "true" | undefined {
+    if (pathname === href) return "page";
+    return href !== "/" && pathname.startsWith(`${href}/`) ? "true" : undefined;
+}
+
 /** 헤더의 열기 버튼과 오버레이 내부 닫기 버튼이 같은 아이콘을 쓰도록 공유 */
 function MenuIcon({ isOpen }: { isOpen: boolean }) {
     const { reduced, transitionFor } = usePublicMotion();
@@ -107,6 +113,9 @@ export default function Header() {
         pathname === "/contact" ||
         pathname === "/crew";
     const headerTextColor = isLightThemePage ? "text-black" : "text-white";
+    const current = (href: string) => currentLocation(pathname, href);
+    // 현재 위치는 글자 밝기만으로 구분한다.
+    const menuTone = (href: string) => current(href) ? "text-white" : "text-neutral-400";
 
     useEffect(() => {
         const handleScroll = () => {
@@ -228,13 +237,13 @@ export default function Header() {
                                     className="flex flex-col relative z-10 pr-4"
                                 >
                                     <div className="mb-10 w-max pr-8 md:pr-10 lg:pr-14 bg-black">
-                                        <Link href="/" onNavigate={() => navigateFromMenu("/")}>
-                                            <h3 className="text-white text-xl md:text-2xl font-bold uppercase tracking-widest whitespace-nowrap hover:text-neutral-400 transition-colors">{SITE_NAME}</h3>
+                                        <Link href="/" onNavigate={() => navigateFromMenu("/")} aria-current={current("/")}>
+                                            <h3 className={`${menuTone("/")} text-xl md:text-2xl font-bold uppercase tracking-widest whitespace-nowrap hover:text-white transition-colors`}>{SITE_NAME}</h3>
                                         </Link>
                                     </div>
                                     <div className="flex flex-col space-y-5">
                                         <Link href="/#about" onNavigate={() => navigateFromMenu("/#about")} className="text-neutral-400 hover:text-white transition-colors text-[15px] font-medium tracking-[0.15em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm">ABOUT W.L STUDIO</Link>
-                                        <Link href="/contact" onNavigate={() => navigateFromMenu("/contact")} className="text-neutral-400 hover:text-white transition-colors text-[15px] font-medium tracking-[0.15em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm">CONTACT</Link>
+                                        <Link href="/contact" onNavigate={() => navigateFromMenu("/contact")} aria-current={current("/contact")} className={`${menuTone("/contact")} hover:text-white transition-colors text-[15px] font-medium tracking-[0.15em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm`}>CONTACT</Link>
                                     </div>
                                 </motion.div>
 
@@ -244,8 +253,8 @@ export default function Header() {
                                     className="flex flex-col relative z-10 w-max"
                                 >
                                     <div className="mb-10 w-[calc(100%+1.5rem)] md:w-[calc(100%+2.5rem)] pr-10 pl-6 md:pl-10 -ml-6 md:-ml-10 bg-black">
-                                        <Link href="/studio" onNavigate={() => navigateFromMenu("/studio")}>
-                                            <h3 className="text-white text-xl md:text-2xl font-bold uppercase tracking-widest whitespace-nowrap hover:text-neutral-400 transition-colors">STUDIO</h3>
+                                        <Link href="/studio" onNavigate={() => navigateFromMenu("/studio")} aria-current={current("/studio")}>
+                                            <h3 className={`${menuTone("/studio")} text-xl md:text-2xl font-bold uppercase tracking-widest whitespace-nowrap hover:text-white transition-colors`}>STUDIO</h3>
                                         </Link>
                                     </div>
                                     <div className="flex flex-col space-y-5">
@@ -267,24 +276,24 @@ export default function Header() {
 
                                 <div className="relative z-10">
                                     <div className="bg-black pr-10 lg:pr-14 w-max">
-                                        <Link href="/works" onNavigate={() => navigateFromMenu("/works")} className="flex items-center group cursor-pointer">
-                                            <span className="text-xl md:text-2xl font-bold text-white group-hover:text-neutral-400 transition-colors uppercase tracking-widest whitespace-nowrap">WORKS</span>
+                                        <Link href="/works" onNavigate={() => navigateFromMenu("/works")} aria-current={current("/works")} className="flex items-center group cursor-pointer">
+                                            <span className={`${menuTone("/works")} text-xl md:text-2xl font-bold group-hover:text-white transition-colors uppercase tracking-widest whitespace-nowrap`}>WORKS</span>
                                         </Link>
                                     </div>
                                 </div>
 
                                 <div className="relative z-10 w-max">
                                     <div className="bg-black pr-10 lg:pr-14 pl-6 md:pl-10 -ml-6 md:-ml-10 w-[calc(100%+1.5rem)] md:w-[calc(100%+2.5rem)]">
-                                        <Link href="/crew" onNavigate={() => navigateFromMenu("/crew")} className="flex items-center group cursor-pointer">
-                                            <span className="text-xl md:text-2xl font-bold text-white group-hover:text-neutral-400 transition-colors uppercase tracking-widest whitespace-nowrap">CREW</span>
+                                        <Link href="/crew" onNavigate={() => navigateFromMenu("/crew")} aria-current={current("/crew")} className="flex items-center group cursor-pointer">
+                                            <span className={`${menuTone("/crew")} text-xl md:text-2xl font-bold group-hover:text-white transition-colors uppercase tracking-widest whitespace-nowrap`}>CREW</span>
                                         </Link>
                                     </div>
                                 </div>
 
-                                <div className="relative z-10 md:text-right md:-mr-8">
+                                <div className="relative z-10 md:text-right md:-mr-1">
                                     <div className="bg-black pr-10 md:pr-0 md:pl-10 lg:pl-14 w-max md:ml-auto md:text-right">
-                                        <Link href="/class" onNavigate={() => navigateFromMenu("/class")} className="flex items-center md:justify-end group cursor-pointer">
-                                            <span className="text-xl md:text-2xl font-bold text-white group-hover:text-neutral-400 transition-colors uppercase tracking-widest whitespace-nowrap">CLASS</span>
+                                        <Link href="/class" onNavigate={() => navigateFromMenu("/class")} aria-current={current("/class")} className="flex items-center md:justify-end group cursor-pointer">
+                                            <span className={`${menuTone("/class")} text-xl md:text-2xl font-bold group-hover:text-white transition-colors uppercase tracking-widest whitespace-nowrap`}>CLASS</span>
                                         </Link>
                                     </div>
                                 </div>

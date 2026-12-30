@@ -31,6 +31,23 @@ body {
   outline-offset: 4px;
 }
 
+/*
+ * 키보드로 이동할 때만 보이는 공통 실선. 개별 요소의 outline 색·간격 유틸리티가 우선한다.
+ * 채워진 버튼은 글자색 선이 바탕에 묻히므로 버튼 바탕색을 선 색으로 쓴다.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  :where(a, button).bg-black:focus-visible {
+    outline-color: #000000;
+  }
+  :where(a, button).bg-white:focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

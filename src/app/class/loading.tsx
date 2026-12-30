@@ -47,15 +47,16 @@ export default function ClassLoading() {
                             key={i}
                             className="border-b border-black/10 animate-pulse list-none"
                         >
-                            <div className="py-8 md:py-12 px-4 md:px-8 flex flex-col md:flex-row md:items-center w-full">
-                                <div className="flex flex-col md:flex-row items-center md:items-center w-full text-center md:text-left">
-                                    {/* Portrait image */}
-                                    <div className="w-32 sm:w-40 md:w-28 aspect-[3/4] bg-neutral-200 rounded-sm shrink-0 border-[3px] border-white shadow-md mb-6 md:mb-0 md:mr-10" />
-                                    {/* Text content */}
-                                    <div className="flex flex-col gap-3 items-center md:items-start">
-                                        <div className="h-7 sm:h-8 md:h-9 lg:h-10 w-40 md:w-56 bg-neutral-200 rounded" />
-                                        <div className="h-4 md:h-5 w-28 md:w-36 bg-neutral-200 rounded" />
+                            {/* ClassClient의 강사 줄과 같은 사진 폭·간격·전환 지점을 쓴다. */}
+                            <div className="py-7 md:py-9 px-4 md:px-8 w-full">
+                                <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-8 w-full">
+                                    <div className="w-24 md:w-28 aspect-[3/4] bg-neutral-200 shrink-0" />
+                                    <div className="flex flex-col flex-grow min-w-0 sm:items-start items-center">
+                                        <div className="h-[1.03125rem] w-20 bg-neutral-200 mb-1.5" />
+                                        <div className="h-7 sm:h-8 md:h-9 w-40 md:w-64 bg-neutral-200" />
+                                        <div className="mt-2 h-4 sm:h-5 w-28 md:w-40 bg-neutral-200" />
                                     </div>
+                                    <div className="h-8 sm:h-9 w-6 bg-neutral-100 shrink-0" />
                                 </div>
                             </div>
                         </li>

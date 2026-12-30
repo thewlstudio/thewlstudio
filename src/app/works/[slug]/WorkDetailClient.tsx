@@ -44,7 +44,7 @@ export function AudioPlayerBlock({ block }: { block: AudioBlock }) {
                 </div>
             </div>
 
-            <div className="w-full relative h-6 mt-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black">
+            <div className="w-full relative h-6 mt-1 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black">
                 <div aria-hidden="true" className="absolute top-1/2 -translate-y-1/2 left-0 w-full h-[2px] bg-black/15">
                     <div
                         className="absolute top-0 left-0 h-full bg-black transition-all duration-100 ease-linear"
@@ -155,7 +155,7 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                     className="text-center text-xs text-neutral-500 mb-12 font-mono uppercase tracking-[0.22em] space-y-3"
                 >
                     <div>
-                        <p className="text-[10px] text-neutral-400">Release Date</p>
+                        <p className="text-[10px] text-neutral-500">Release Date</p>
                         <p className="mt-1 font-semibold text-neutral-700 tabular-nums">{releaseDate}</p>
                     </div>
                     {youtubeHref && (
@@ -304,6 +304,7 @@ export default function WorkDetailClient({ initialWork, path }: { initialWork: W
                                 <div key={publicContentKey(block._key, idx)} className="w-full max-w-4xl mx-auto px-6 mb-16 mt-8">
                                     <div className="relative w-full aspect-video shadow-xl">
                                         <iframe
+                                            loading="lazy"
                                             src={`https://www.youtube.com/embed/${videoId}`}
                                             title={`${title} 관련 영상 ${idx + 1}`}
                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

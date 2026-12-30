@@ -2,18 +2,20 @@ export default function CrewLoading() {
     return (
         <main id="main-content" className="relative bg-white min-h-screen w-full overflow-hidden text-black font-sans">
             <p role="status" className="sr-only">크루 정보를 불러오고 있습니다.</p>
-            <section aria-hidden="true" className="pt-40 pb-24 px-4 lg:px-12 mx-auto max-w-[90rem]">
-                {/* Header - border-l-4 border-black style */}
-                <div className="mb-24 mt-12 pl-4 md:pl-0 border-l-4 border-neutral-200 animate-pulse">
-                    <div className="h-10 md:h-20 w-48 md:w-80 bg-neutral-200 rounded ml-4" />
+            {/* CrewClient의 여백·열 수·카드 순서와 같아야 전환 때 위치가 바뀌지 않는다. */}
+            <section aria-hidden="true" className="pt-40 pb-24 px-6 lg:px-12 mx-auto max-w-7xl">
+                <div className="mb-20 mt-8 pl-4 border-l-4 border-neutral-200 animate-pulse">
+                    <div className="h-10 md:h-[4.5rem] w-48 md:w-96 bg-neutral-200" />
                 </div>
 
-                {/* Grid - grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 */}
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-y-10 gap-x-4 lg:gap-y-16 lg:gap-x-6 mt-8 px-2 md:px-0">
-                    {Array.from({ length: 8 }).map((_, i) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-6 lg:gap-y-16 lg:gap-x-8">
+                    {Array.from({ length: 3 }).map((_, i) => (
                         <div key={i} className="flex flex-col animate-pulse">
-                            <div className="h-5 md:h-7 w-2/3 bg-neutral-200 rounded mb-2 md:mb-3" />
-                            <div className="aspect-[3/4] w-full bg-neutral-200 overflow-hidden shadow-lg" />
+                            <div className="aspect-[3/4] w-full bg-neutral-200 mb-4" />
+                            <div className="flex flex-col space-y-1">
+                                <div className="h-[1.03125rem] w-2/3 bg-neutral-200" />
+                                <div className="h-7 md:h-8 w-1/2 bg-neutral-200" />
+                            </div>
                         </div>
                     ))}
                 </div>

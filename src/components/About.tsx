@@ -80,15 +80,6 @@ export default function About() {
                             <div className="absolute inset-0 bg-black/10 pointer-events-none" />
                         </div>
                     </div>
-
-                    {/* Aesthetic border & subtle uncut watermark */}
-                    <div className="absolute -inset-5 md:-inset-6 border border-white/10 pointer-events-none z-[-1]" />
-                    <div
-                        aria-hidden="true"
-                        className="mt-4 text-right text-4xl sm:text-5xl md:text-6xl font-black text-white/[0.06] pointer-events-none uppercase tracking-[0.22em] select-none leading-none"
-                    >
-                        PRODUCER
-                    </div>
                 </motion.div>
             </div>
         </section>

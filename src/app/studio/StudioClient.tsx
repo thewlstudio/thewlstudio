@@ -13,6 +13,12 @@ import Lines from "@/components/Lines";
 import type { StudioSpaceData } from "@/lib/studio-spaces";
 import type { StudioInfo } from "@/lib/studio-info";
 
+/** 비어 있으면 숨기고, 한 자리 숫자만 두 자리로 맞춘다. */
+function membershipNumber(value: unknown): string {
+    const text = String(value ?? "").trim();
+    return /^\d$/.test(text) ? `0${text}` : text;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RoomCarousel — single-image carousel with ‹ › navigation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -327,9 +333,11 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
                                 transition={transitionFor({ duration: 0.6, delay: i * 0.1 })}
                                 className="bg-neutral-950 border border-white/15 hover:border-white/35 p-10 text-center flex flex-col items-center justify-between transition-colors h-full"
                             >
-                                <span className="font-mono text-sm font-bold tracking-[0.25em] text-neutral-400 pb-4 mb-6 border-b border-white/15 w-10">
-                                    {String(item.num).padStart(2, "0")}
-                                </span>
+                                {membershipNumber(item.num) && (
+                                    <span className="font-mono text-sm font-bold tracking-[0.25em] text-neutral-400 pb-4 mb-6 border-b border-white/15 w-10">
+                                        {membershipNumber(item.num)}
+                                    </span>
+                                )}
                                 <h3 className="text-2xl font-bold tracking-tight mb-2">{item.label}</h3>
                                 <p className="text-neutral-400 font-medium mb-12 uppercase tracking-widest text-xs">
                                     {item.sub}
