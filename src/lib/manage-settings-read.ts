@@ -1,4 +1,6 @@
 import "server-only";
+import { HOME_INTRO_SLOTS, mergeHomeIntroImages } from "./home-intro-images";
+import { CLASS_CURRICULUM_LIMITS as limits, curriculumNote } from "./class-curriculum";
 import { FALLBACK_SETTINGS, SITE_SETTINGS_LINK_HOSTS, siteSettingsLinkUrl, siteSettingsPhone, type SiteSettings, type SiteSettingsLinkKey } from "./site-settings";
 
 export type SettingsReadState = { kind: "new" | "ready" | "defaults" | "blocked"; fields: string[] };
@@ -31,6 +33,22 @@ export function settingsReadState(type: "siteSettings" | "studioInfo", raw: unkn
         else if (!Array.isArray(value) || Array.from(value).some((item) => typeof item !== "string")) invalid.add(label);
     };
     if (type === "siteSettings") {
+        // 두 선택 묶음은 예전 문서에 없어도 정상이다. 잘못된 원본만 차단한다.
+        const curriculum = raw.classCurriculum;
+        if (!missing(curriculum)) {
+            const valid = (s: unknown, max: number) => typeof s === "string" && !/[<>\r\n]/.test(s) && s.trim().length <= max;
+            const items = (v: unknown) => missing(v) || Array.isArray(v) && v.length <= limits.items && Array.from(v).every((s) => valid(s, limits.itemLength) && !!String(s).trim());
+            if (!object(curriculum) || !items(curriculum.privateItems) || !items(curriculum.groupItems) ||
+                !missing(curriculum.groupTitle) && !valid(curriculum.groupTitle, limits.titleLength) ||
+                !missing(curriculum.groupNote) && (typeof curriculum.groupNote !== "string" || !valid(curriculumNote(curriculum.groupNote), limits.noteLength))) {
+                invalid.add("클래스 커리큘럼");
+            }
+        }
+        const images = raw.homeIntroImages;
+        if (!missing(images)) {
+            const projected = mergeHomeIntroImages(images);
+            if (!object(images) || HOME_INTRO_SLOTS.some(({ key }) => !missing(images[key]) && !projected[key])) invalid.add("홈페이지 소개 사진");
+        }
         for (const field of Object.keys(FALLBACK_SETTINGS) as (keyof SiteSettings)[]) {
             const value = raw[field]; const label = CONTACT_LABELS[field];
             scalar(value, label);

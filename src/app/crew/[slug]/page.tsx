@@ -1,3 +1,4 @@
+import { requireSiteSettings } from "@/lib/site-settings-server";
 import { Metadata } from "next";
 import { SITE_NAME, SITE_NAME_TEXT, getSiteUrl } from "@/config/site";
 import { notFound } from "next/navigation";
@@ -52,6 +53,7 @@ export default async function CrewDetailPage({ params }: Props) {
         notFound();
     }
 
+    await requireSiteSettings();
     const baseUrl = getSiteUrl();
     const jsonLd = {
         "@context": "https://schema.org",

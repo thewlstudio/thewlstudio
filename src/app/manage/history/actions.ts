@@ -5,7 +5,9 @@ import { requireAuth } from "@/lib/manage-auth";
 import { buildRestorePatch, docAt, HISTORY_AREAS, isHistoryArea, isHistoryDocument, isHistoryDocumentId, isHistoryTime } from "@/lib/manage-history";
 import { getWriteClient } from "@/sanity/lib/writeClient";
 import { reportError } from "@/lib/error-reporting";
-import { commitManagedPatch, ManagedPatchResultError } from "@/lib/manage-patch-result";
+import { managedWriteError } from "@/lib/manage-target";
+import { serviceStatus } from "@/lib/manage-service-error";
+import { commitManagedPatch } from "@/lib/manage-patch-result";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -43,11 +45,9 @@ export async function restoreRevision(area: string, documentId: string, time: st
         return { ok: true };
     } catch (err) {
         reportError("restoreRevision", err);
-        if (err instanceof ManagedPatchResultError) return { ok: false, error: err.message };
-        if (err && typeof err === "object" && "statusCode" in err && err.statusCode === 409) {
+        if (serviceStatus(err) === 409) {
             return { ok: false, error: "확인하는 사이에 내용이 바뀌었어요. 이력 화면을 새로고침한 뒤 다시 확인해 주세요." };
         }
-        if (err instanceof Error && err.message.includes("인증이 필요")) return { ok: false, error: err.message };
-        return { ok: false, error: "복원 결과를 확인하지 못했어요. 화면을 새로고침해 확인한 뒤 다시 시도해 주세요." };
+        return { ok: false, error: managedWriteError(err) };
     }
 }

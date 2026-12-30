@@ -1,3 +1,5 @@
+import { HOME_INTRO_SLOTS } from "../../lib/home-intro-images";
+import { CLASS_CURRICULUM_LIMITS as limits } from "../../lib/class-curriculum";
 import { defineField, defineType } from "sanity";
 
 /**
@@ -7,7 +9,7 @@ import { defineField, defineType } from "sanity";
  */
 export const siteSettingsType = defineType({
     name: "siteSettings",
-    title: "Site Settings (연락처·링크)",
+    title: "Site Settings (연락처·링크·홈 소개·커리큘럼)",
     type: "document",
     fields: [
         defineField({ name: "phone", title: "Phone", type: "string", description: "예: 0507-1331-7285" }),
@@ -25,6 +27,19 @@ export const siteSettingsType = defineType({
         defineField({ name: "blogUrl", title: "Blog URL", type: "url" }),
         defineField({ name: "homeHeadline", title: "Home Headline (홈페이지 소개 제목)", type: "string", description: "줄을 나누려면 Enter가 아니라 관리 화면(/manage/contact)에서 입력하세요." }),
         defineField({ name: "homeIntro", title: "Home Intro (홈페이지 소개 본문)", type: "text", description: "빈 줄로 문단을 나눕니다." }),
+        defineField({
+            name: "homeIntroImages", type: "object", title: "홈페이지 소개 사진",
+            fields: HOME_INTRO_SLOTS.map(({ key, label }) => defineField({ name: key, type: "image", title: label })),
+        }),
+        defineField({
+            name: "classCurriculum", type: "object", title: "클래스 커리큘럼",
+            fields: [
+                defineField({ name: "privateItems", title: "개인 수업", type: "array", of: [{ type: "string", validation: (rule) => rule.max(limits.itemLength) }], validation: (rule) => rule.max(limits.items) }),
+                defineField({ name: "groupTitle", title: "단체 수업 제목", type: "string", validation: (rule) => rule.max(limits.titleLength) }),
+                defineField({ name: "groupNote", title: "단체 수업 안내", type: "string", validation: (rule) => rule.max(limits.noteLength) }),
+                defineField({ name: "groupItems", title: "단체 수업", type: "array", of: [{ type: "string", validation: (rule) => rule.max(limits.itemLength) }], validation: (rule) => rule.max(limits.items) }),
+            ],
+        }),
     ],
-    preview: { prepare: () => ({ title: "Site Settings (연락처·링크)" }) },
+    preview: { prepare: () => ({ title: "Site Settings (연락처·링크·홈 소개·커리큘럼)" }) },
 });

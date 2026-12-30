@@ -68,7 +68,6 @@ function parseAndValidateFields(
     if (!instructorName) missing.push({ id: "instructorName", label: "강사 이름" });
     if (!category) missing.push({ id: "category", label: "클래스 이름" });
     if (!subtitle) missing.push({ id: "subtitle", label: "한 줄 소개" });
-    if (!lessonInfo) missing.push({ id: "lessonInfo", label: "레슨 형태" });
     if (about.length === 0) missing.push({ id: "about", label: "레슨 소개" });
     if (process.length === 0) missing.push({ id: "process", label: "커리큘럼" });
     if (missing.length > 0) {
@@ -91,7 +90,7 @@ function parseAndValidateFields(
             instructorName,
             category,
             subtitle,
-            lessonInfo,
+            lessonInfo: lessonInfo || undefined,
             about,
             process,
             // order는 여기서 다루지 않는다 — 목록 페이지의 위/아래 버튼(moveInstructorOrder)
@@ -138,7 +137,7 @@ export async function saveInstructor(
         }
 
         const patch: Record<string, unknown> = { ...parsed.fields };
-        for (const field of ["isActive", "imagePosition", "portfolioUrl", "portfolioText", "portfolioBtn"]) {
+        for (const field of ["isActive", "imagePosition", "portfolioUrl", "portfolioText", "portfolioBtn", "lessonInfo"]) {
             if (!formData.has(field)) delete patch[field];
         }
 
@@ -215,7 +214,7 @@ export async function createInstructor(
         ]);
         const created = await createManagedDocument(client, {
             _type: "instructor",
-            ...parsed.fields,
+            ...Object.fromEntries(Object.entries(parsed.fields).filter(([, value]) => value !== undefined)),
             order,
             id: {
                 _type: "slug",

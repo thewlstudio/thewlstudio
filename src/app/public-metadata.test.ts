@@ -8,7 +8,7 @@ import { PUBLIC_LOGO, PUBLIC_SECTIONS, PUBLIC_SHARE_IMAGE, PUBLIC_SITE_NAME, pub
 
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
-vi.mock("@/lib/site-settings-server", () => ({ getSiteSettings: vi.fn() }));
+vi.mock("@/lib/site-settings-server", () => ({ getSiteSettings: vi.fn(), requireSiteSettings: async () => ({}) }));
 
 describe("공개 페이지별 검색·공유 메타데이터", () => {
     it.each([

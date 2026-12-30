@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveCurriculum } from "./instructors/curriculum/actions";
+import { DEFAULT_CLASS_CURRICULUM } from "@/lib/class-curriculum";
+import { pngFile } from "@/test/image-file";
 import { saveSettings } from "./contact/actions";
 import { saveStudioInfo } from "./studio/info/actions";
 import { FALLBACK_SETTINGS } from "@/lib/site-settings";
@@ -6,7 +9,7 @@ import { studioInfoPayload } from "@/test/studio-payloads";
 
 type Raw = Record<string, unknown>;
 const { client, patch, auth, tag, invalidate, report } = vi.hoisted(() => ({
-    client: { getDocument: vi.fn(), create: vi.fn(), patch: vi.fn() },
+    client: { assets: { upload: vi.fn() }, getDocument: vi.fn(), create: vi.fn(), patch: vi.fn() },
     patch: { ifRevisionId: vi.fn(), set: vi.fn(), commit: vi.fn() },
     auth: vi.fn(), tag: vi.fn(), invalidate: vi.fn(), report: vi.fn(),
 }));
@@ -19,6 +22,8 @@ let fields: Raw;
 function form(revision = "original-revision") {
     const data = new FormData();
     data.set("_rev", revision);
+    data.set("privateItems", " 기타 \r\n\n 보컬 ");
+    data.set("groupItems", "합주"); data.set("groupTitle", "밴드"); data.set("groupNote", " (3명) ");
     for (const [key, value] of Object.entries(FALLBACK_SETTINGS)) data.set(key, value);
     data.set("dataJson", JSON.stringify(studioInfoPayload())); return data;
 }
@@ -38,6 +43,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe.each([
     { type: "siteSettings", save: saveSettings, paths: [["/", "layout"]] },
+    { type: "siteSettings", save: saveCurriculum, paths: [["/class"], ["/manage/instructors/curriculum"], ["/manage/contact"]] },
     { type: "studioInfo", save: saveStudioInfo, paths: [["/studio"]] },
 ])("$type 단일 설정 문서 저장 경계", ({ type, save, paths }) => {
     const doc = () => ({ _id: type, _type: type, _rev: "original-revision" });
@@ -94,5 +100,73 @@ describe.each([
         expect(await save(null, form())).toMatchObject({ ok: false, error: expect.stringContaining("바뀌었어요") });
         expect(patch.commit).toHaveBeenCalledTimes(1); expect(client.getDocument).toHaveBeenCalledTimes(1);
         expect(client.create).not.toHaveBeenCalled(); expect(tag).not.toHaveBeenCalled();
+    });
+});
+
+describe("소개 사진과 커리큘럼은 같은 설정 문서의 상대 필드를 유지한다", () => {
+    const original = { asset: { _ref: "image-original" }, crop: { left: 0.3 }, hotspot: { x: 0.5 } };
+    const doc = { _id: "siteSettings", _type: "siteSettings", _rev: "original-revision",
+        homeIntroImages: { slot1: original, slot2: original, extra: 3 }, classCurriculum: DEFAULT_CLASS_CURRICULUM };
+    beforeEach(() => { existing = structuredClone(doc); client.assets.upload.mockResolvedValue({ _id: "image-new" }); });
+    const withPhoto = (file: File = pngFile("photo.png")) => {
+        const data = form(); data.set("homeIntroMode_slot3", "new"); data.set("homeIntroImage_slot3", file); return data;
+    };
+    it("유지할 사진의 crop과 추가 정보까지 보존하며 지정한 사진만 교체·삭제한다", async () => {
+        const data = withPhoto(); data.set("homeIntroMode_slot2", "default");
+        expect(await saveSettings(null, data)).toEqual({ ok: true, updatedFrom: doc._rev });
+        expect(fields.homeIntroImages).toEqual({ _type: "homeIntroImages", slot1: original, extra: 3, slot3: { _type: "image", asset: { _type: "reference", _ref: "image-new" } } });
+        expect(existing).toEqual(doc); expect(fields).not.toHaveProperty("classCurriculum");
+        expect(client.getDocument).toHaveBeenCalledTimes(1); expect(client.assets.upload).toHaveBeenCalledTimes(1);
+    });
+    it("사진 입력 없는 폼은 사진을 패치하지 않는다", async () => {
+        expect((await saveSettings(null, form())).ok).toBe(true);
+        expect(fields).not.toHaveProperty("homeIntroImages"); expect(client.assets.upload).not.toHaveBeenCalled();
+    });
+    it("낡은 화면에서는 업로드 전에 멈춘다", async () => {
+        const data = withPhoto(); data.set("_rev", "stale");
+        expect(await saveSettings(null, data)).toMatchObject({ ok: false, error: expect.stringContaining("다른 창") });
+        expect(client.assets.upload).not.toHaveBeenCalled(); expect(client.patch).not.toHaveBeenCalled();
+    });
+    it.each(["누락", "중복", "잘못된 선택", "형식", "장당", "합계"])("사진 %s 오류는 해당 칸으로 연결한다", async (kind) => {
+        const data = withPhoto();
+        const id = "homeIntroImage_slot3";
+        if (kind === "누락") data.delete(id);
+        if (kind === "중복") data.append(id, pngFile("second.png"));
+        if (kind === "잘못된 선택") data.set("homeIntroMode_slot3", "other");
+        if (kind === "형식") data.set(id, new File(["<html>"], "image.jpg", { type: "image/jpeg" }));
+        if (kind === "장당") data.set(id, new File([new Uint8Array(2800001)], "image.jpg", { type: "image/jpeg" }));
+        if (kind === "합계") data.set("extra", "x".repeat(3800000));
+        expect(await saveSettings(null, data)).toMatchObject({ ok: false, fields: [{ id }] });
+        expect(client.assets.upload).not.toHaveBeenCalled(); expect(client.patch).not.toHaveBeenCalled();
+    });
+    it.each([true, false])("커리큘럼 먼저 생성=%s, 다른 화면은 최신 버전에서 자기 칸만 쓴다", async (first) => {
+        existing = undefined;
+        const [create, save] = first ? [saveCurriculum, saveSettings] : [saveSettings, saveCurriculum];
+        expect(await create(null, form(""))).toEqual({ ok: true, updatedFrom: "" });
+        const input = client.create.mock.calls[0][0];
+        existing = { ...input, _rev: "created" };
+        expect((await save(null, form(""))).ok).toBe(false);
+        expect(client.patch).not.toHaveBeenCalled();
+        expect(await save(null, form("created"))).toEqual({ ok: true, updatedFrom: "created" });
+        expect(fields).not.toHaveProperty(first ? "classCurriculum" : "phone");
+        expect({ ...input, ...fields }).toMatchObject({ ...FALLBACK_SETTINGS, classCurriculum: {
+            privateItems: ["기타", "보컬"], groupNote: "3명", groupTitle: "밴드", groupItems: ["합주"],
+        } });
+    });
+    it("전부 비우면 기본 목록으로 돌아간다", async () => {
+        const data = form(); for (const k of Object.keys(DEFAULT_CLASS_CURRICULUM)) data.set(k, " ");
+        expect((await saveCurriculum(null, data)).ok).toBe(true);
+        expect(fields.classCurriculum).toMatchObject(DEFAULT_CLASS_CURRICULUM);
+    });
+    it.each([["groupTitle", "<b>"], ["groupTitle", "가".repeat(41)], ["groupNote", "나".repeat(31)], ["privateItems", "다".repeat(61)], ["groupItems", "라\n".repeat(13)]])("%s 길이·형식 위반 #%#에 해당 칸을 반환한다", async (id, value) => {
+        const data = form(); data.set(id, value);
+        expect(await saveCurriculum(null, data)).toMatchObject({ ok: false, fields: [{ id }] });
+        expect(client.patch).not.toHaveBeenCalled();
+    });
+    it("회원권 금액만 통화 중복을 제거한다", async () => {
+        existing = { _id: "studioInfo", _type: "studioInfo", _rev: doc._rev };
+        const data = form(); data.set("dataJson", JSON.stringify({ ...studioInfoPayload(), memberships: [{ num: "1", label: "회원권", sub: "", price: "45,000 원 원" }] }));
+        expect((await saveStudioInfo(null, data)).ok).toBe(true);
+        expect(fields.memberships).toMatchObject([{ price: "45,000" }]);
     });
 });

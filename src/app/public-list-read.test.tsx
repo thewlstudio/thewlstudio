@@ -5,7 +5,7 @@ import WorksPage, { generateMetadata as worksMetadata } from "./works/page";
 import CrewPage from "./crew/page";
 import ClassPage from "./class/page";
 import StudioPage from "./studio/page";
-import { FALLBACK_ROOMS, FALLBACK_LOBBY } from "@/lib/studio-spaces";
+vi.mock("@/lib/site-settings-server", () => ({ requireSiteSettings: async () => ({ curriculum: {} }) }));
 import { FALLBACK_INFO } from "@/lib/studio-info";
 
 const { read, report } = vi.hoisted(() => ({ read: vi.fn(), report: vi.fn() }));
@@ -109,23 +109,21 @@ describe("공개 카드·모달에서 읽는 중첩 자료형", () => {
     });
 });
 
-describe("Studio 목록·안내의 기존 대체 정책과 오류 구분", () => {
+describe("Studio 목록·안내의 초기 설치 기본값과 오류 구분", () => {
     const arrange = (spaces: unknown, ...info: unknown[]) => read.mockImplementation(async ({ tags }: { tags: string[] }) => tags[0] === "studioSpace" ? spaces : info.length ? info[0] : null);
     it("정상 빈 공간 목록에는 예비 방·로비를 되살리지 않는다", async () => {
         arrange([]);
         expect(props(await StudioPage(), "rooms")).toMatchObject({ rooms: [], lobby: null });
         expect(report).not.toHaveBeenCalled();
     });
-    it.each([null, {}, "not-a-list", [null], [{ ...space, name: {} }], [{ ...space, prices: [null] }], [{ ...space, prices: [{ value: {} }] }], [{ ...space, images: [null] }], [{ ...space, features: {} }], [{ ...space, kind: "unknown" }]])("잘못된 공간 응답 #%#는 기존 예비 데이터를 사용하되 오류로 보고한다", async (value) => {
+    it.each([null, {}, "not-a-list", [null], [{ ...space, name: {} }], [{ ...space, prices: [null] }], [{ ...space, prices: [{ value: {} }] }], [{ ...space, images: [null] }], [{ ...space, features: {} }], [{ ...space, kind: "unknown" }]])("잘못된 공간 응답 #%#는 예비 데이터를 캐시하지 않고 오류로 보고한다", async (value) => {
         arrange(value);
-        const model = props(await StudioPage(), "rooms");
-        expect(model.rooms).toBe(FALLBACK_ROOMS); expect(model.lobby).toBe(FALLBACK_LOBBY);
+        await expect(StudioPage()).rejects.toThrow("studioSpace");
         expect(report).toHaveBeenCalledTimes(1);
     });
     it.each([undefined, 1, "bad", [], { services: [null] }, { services: [{ points: {} }] }, { parkingFee: {} }])("잘못된 안내 응답 #%#를 정상 문서 없음으로 숨기지 않는다", async (value) => {
         arrange([space], value);
-        const model = props(await StudioPage(), "rooms");
-        expect(model.rooms).toEqual([space]); expect(model.info).toBe(FALLBACK_INFO);
+        await expect(StudioPage()).rejects.toThrow("studioInfo");
         expect(report).toHaveBeenCalledTimes(1);
     });
     it("명시적인 빈 목록과 빈 문구는 그대로 유지한다", async () => {

@@ -97,7 +97,8 @@ function Dialog({ source, input, defaultRatio, onCancel, onDone }: { source: Fil
     // 표시 크기: 화면에 맞춰 줄인다
     const display = (() => {
         if (!natural || natural.w <= 0 || natural.h <= 0) return null;
-        const maxW = Math.max(1, Math.min(640, (typeof window !== "undefined" ? window.innerWidth : 640) - 64));
+        // 바깥 여백 32 + 창 안쪽 여백 32~40 + 회색 틀 여백 24를 뺀 폭. 넘치면 사진과 오른쪽 손잡이가 틀 밖으로 나간다.
+        const maxW = Math.max(1, Math.min(592, (typeof window !== "undefined" ? window.innerWidth : 640) - 96));
         const maxH = (typeof window !== "undefined" ? window.innerHeight : 800) * 0.5;
         const s = Math.min(maxW / natural.w, maxH / natural.h, 1);
         return { w: Math.max(1, Math.round(natural.w * s)), h: Math.max(1, Math.round(natural.h * s)) };

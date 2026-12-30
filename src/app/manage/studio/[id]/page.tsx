@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import SpaceForm, { type SpaceFormData } from "./SpaceForm";
 import DeleteSpaceButton from "./DeleteSpaceButton";
@@ -38,7 +39,7 @@ type Raw = {
 };
 
 export default async function EditSpacePage({ params }: { params: Promise<{ id: string }> }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref(`/manage/studio/${(await params).id}`));
 
     const { id } = await params;
     const documentId = decodeURIComponent(id);

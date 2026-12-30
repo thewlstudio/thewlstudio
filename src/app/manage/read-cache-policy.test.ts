@@ -13,10 +13,10 @@ describe("관리자 읽기 캐시의 소스 경계", () => {
     it("개별 페이지나 로그인 설정에 의존하지 않고 관리자 전체를 동적으로 렌더링한다", () => {
         expect(source("layout.tsx")).toMatch(/export const dynamic = ["']force-dynamic["']/);
     });
-    it("현재 CMS 읽기 페이지 12곳을 검사한다", () => {
+    it("현재 CMS 읽기 페이지 13곳을 검사한다", () => {
         expect(reads.sort()).toEqual([
             "contact/page.tsx", "crew/[id]/page.tsx", "crew/page.tsx", "history/[area]/[id]/page.tsx",
-            "instructors/[id]/page.tsx", "instructors/page.tsx", "page.tsx", "studio/[id]/page.tsx",
+            "instructors/[id]/page.tsx", "instructors/curriculum/page.tsx", "instructors/page.tsx", "page.tsx", "studio/[id]/page.tsx",
             "studio/info/page.tsx", "studio/page.tsx", "works/[id]/page.tsx", "works/page.tsx",
         ]);
     });

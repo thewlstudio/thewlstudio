@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Curriculum from "./instructors/curriculum/page";
 import Hub from "./page";
 import Instructors from "./instructors/page";
 import NewInstructor from "./instructors/new/page";
@@ -44,25 +45,26 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 describe("실제 관리 서버 페이지의 인증 경계", () => {
     it.each([
-        { name: "관리 허브", run: () => Hub() },
-        { name: "강사 목록", run: () => Instructors({ searchParams: searchParams() }) },
-        { name: "새 강사", run: () => NewInstructor() },
-        { name: "강사 편집", run: () => EditInstructor({ params: params() }) },
-        { name: "Crew 목록", run: () => Crew({ searchParams: searchParams() }) },
-        { name: "새 Crew", run: () => NewCrew() },
-        { name: "Crew 편집", run: () => EditCrew({ params: params() }) },
-        { name: "Works 목록", run: () => Works({ searchParams: searchParams() }) },
-        { name: "새 Works", run: () => NewWork() },
-        { name: "Works 편집", run: () => EditWork({ params: params() }) },
-        { name: "Studio 목록", run: () => Studio({ searchParams: searchParams() }) },
-        { name: "새 공간", run: () => NewSpace() },
-        { name: "공간 편집", run: () => EditSpace({ params: params() }) },
-        { name: "Studio 안내", run: () => StudioInfo() },
-        { name: "연락처", run: () => Contact() },
-        { name: "이력", run: () => History({ params: Promise.resolve({ area: "crew", id: "test-document" }), searchParams: searchParams() }) },
-        { name: "사용 안내", run: () => Help() },
-        { name: "홈페이지 지도", run: () => Map() },
-    ])("$name은 유효한 인증 없이 관리 데이터를 조회하거나 출력하지 않는다", async ({ run }) => {
+        { name: "관리 허브", path: "/manage", run: () => Hub() },
+        { name: "커리큘럼", path: "/manage/instructors/curriculum", run: () => Curriculum() },
+        { name: "강사 목록", path: "/manage/instructors", run: () => Instructors({ searchParams: searchParams() }) },
+        { name: "새 강사", path: "/manage/instructors/new", run: () => NewInstructor() },
+        { name: "강사 편집", path: "/manage/instructors/test-document", run: () => EditInstructor({ params: params() }) },
+        { name: "Crew 목록", path: "/manage/crew", run: () => Crew({ searchParams: searchParams() }) },
+        { name: "새 Crew", path: "/manage/crew/new", run: () => NewCrew() },
+        { name: "Crew 편집", path: "/manage/crew/test-document", run: () => EditCrew({ params: params() }) },
+        { name: "Works 목록", path: "/manage/works", run: () => Works({ searchParams: searchParams() }) },
+        { name: "새 Works", path: "/manage/works/new", run: () => NewWork() },
+        { name: "Works 편집", path: "/manage/works/test-document", run: () => EditWork({ params: params() }) },
+        { name: "Studio 목록", path: "/manage/studio", run: () => Studio({ searchParams: searchParams() }) },
+        { name: "새 공간", path: "/manage/studio/new", run: () => NewSpace() },
+        { name: "공간 편집", path: "/manage/studio/test-document", run: () => EditSpace({ params: params() }) },
+        { name: "Studio 안내", path: "/manage/studio/info", run: () => StudioInfo() },
+        { name: "연락처", path: "/manage/contact", run: () => Contact() },
+        { name: "이력", path: "/manage/history/crew/test-document", run: () => History({ params: Promise.resolve({ area: "crew", id: "test-document" }), searchParams: searchParams() }) },
+        { name: "사용 안내", path: "/manage/help", run: () => Help() },
+        { name: "홈페이지 지도", path: "/manage/map", run: () => Map() },
+    ])("$name은 유효한 인증 없이 관리 데이터를 조회하거나 출력하지 않는다", async ({ run, path }) => {
         for (const scenario of [
             { name: "쿠키 없음", cookie: undefined, password: "test-only-password" },
             { name: "서명 변조", cookie: `${clock + 10000}.${"0".repeat(64)}`, password: "test-only-password" },
@@ -73,7 +75,7 @@ describe("실제 관리 서버 페이지의 인증 경계", () => {
             cookieValue.value = scenario.cookie;
             vi.stubEnv("MANAGE_PASSWORD", scenario.password);
             await expect(run(), scenario.name).rejects.toMatchObject({ digest: "TEST_REDIRECT" });
-            expect(navigate, scenario.name).toHaveBeenCalledExactlyOnceWith("/manage/login");
+            expect(navigate, scenario.name).toHaveBeenCalledExactlyOnceWith(path === "/manage" ? "/manage/login" : `/manage/login?next=${encodeURIComponent(path)}`);
             expect(read, scenario.name).not.toHaveBeenCalled();
             expect(writeClient, scenario.name).not.toHaveBeenCalled();
         }

@@ -1,4 +1,6 @@
 import "server-only";
+import { reportError } from "./error-reporting";
+import { serviceMessage, serviceStatus } from "./manage-service-error";
 
 type Raw = Record<string, unknown>;
 const object = (value: unknown): value is Raw => !!value && typeof value === "object" && !Array.isArray(value);
@@ -11,8 +13,9 @@ export async function commitManagedOrder(request: () => Promise<unknown>, expect
     let result: unknown;
     try { result = await request(); }
     catch (error) {
-        if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 409) throw Object.assign(new Error("순서 변경 충돌"), { statusCode: 409 });
-        throw unknownResult();
+        reportError("manage-order:commit", error);
+        if (serviceStatus(error) === 409) throw Object.assign(new Error("순서 변경 충돌"), { statusCode: 409 });
+        throw new ManagedOrderResultError(serviceMessage(error, UNKNOWN_ORDER_RESULT) ?? UNKNOWN_ORDER_RESULT);
     }
     if (!object(result) || !["transactionId", "documentIds", "results"].every((key) => Object.hasOwn(result, key)) || typeof result.transactionId !== "string" || !result.transactionId.trim() || !Array.isArray(result.documentIds) || !Array.isArray(result.results)) throw unknownResult();
     const ids = Array.from(result.documentIds);
@@ -24,7 +27,8 @@ export async function commitManagedOrder(request: () => Promise<unknown>, expect
 
 export function refreshManagedOrder(refresh: (() => void) | undefined, changed: boolean): void {
     try { refresh?.(); }
-    catch {
+    catch (error) {
+        reportError("manage-order:refresh", error);
         throw new ManagedOrderResultError(changed
             ? "순서 변경은 완료됐지만 화면을 갱신하지 못했어요. 같은 이동을 반복하지 말고 목록을 새로고침해 확인해 주세요."
             : "순서는 변경하지 않았지만 목록을 갱신하지 못했어요. 새로고침해 확인해 주세요.");

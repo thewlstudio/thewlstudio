@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import ManageNav from "../../ManageNav";
 import SpaceForm, { type SpaceFormData } from "../[id]/SpaceForm";
 
@@ -7,7 +8,7 @@ export const metadata = { title: "새 공간 추가" };
 export const dynamic = "force-dynamic";
 
 export default async function NewSpacePage() {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref("/manage/studio/new"));
 
     const empty: SpaceFormData = {
         _id: "",

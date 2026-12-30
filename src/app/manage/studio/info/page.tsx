@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import { mergeInfoForManage } from "@/lib/studio-info";
 import ManageNav from "../../ManageNav";
@@ -21,7 +22,7 @@ const query = `*[_id == "studioInfo"][0]{
 }`;
 
 export default async function StudioInfoPage() {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref("/manage/studio/info"));
 
     const raw = await client.fetch<Record<string, unknown> | null>(query);
     const readState = settingsReadState("studioInfo", raw);

@@ -20,11 +20,11 @@ type Section = {
 
 // href가 null이면 아직 구현되지 않은 영역 — "준비 중"으로 표시하고 이동은 막는다.
 const SECTIONS: Section[] = [
-    { key: "instructors", label: "강사", description: "레슨 강사 소개·사진·수업 정보", href: "/manage/instructors" },
+    { key: "instructors", label: "강사", description: "레슨 강사 소개·사진·수업 정보, Class 커리큘럼", href: "/manage/instructors" },
     { key: "crew", label: "Crew", description: "크루 프로필·경력·소셜 링크", href: "/manage/crew" },
     { key: "works", label: "Works", description: "작업물 목록과 상세 페이지 내용", href: "/manage/works" },
     { key: "studio", label: "Studio", description: "연습실·로비, 서비스·장비·멤버십·이용 안내", href: "/manage/studio" },
-    { key: "contact", label: "Contact", description: "전화·주소·지도, 예약·SNS 링크, 홈페이지 소개 문구", href: "/manage/contact" },
+    { key: "contact", label: "Contact", description: "전화·주소·지도, 예약·SNS 링크, 홈페이지 소개 문구·사진", href: "/manage/contact" },
 ];
 
 const COUNT_QUERY = `{

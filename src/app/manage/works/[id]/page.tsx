@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import WorkForm, { type WorkFormData } from "./WorkForm";
 import DeleteWorkButton from "./DeleteWorkButton";
@@ -50,7 +51,7 @@ function toIsoDate(s: string | undefined): string {
 }
 
 export default async function EditWorkPage({ params }: { params: Promise<{ id: string }> }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref(`/manage/works/${(await params).id}`));
 
     const { id } = await params;
     const documentId = decodeURIComponent(id);

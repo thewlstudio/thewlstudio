@@ -15,6 +15,8 @@ describe("보고할 오류 구분", () => {
         expect(shouldReport(apiError(500))).toBe(true);
         expect(shouldReport(apiError(401))).toBe(true);
         expect(shouldReport(new TypeError("fetch failed"))).toBe(true);
+        expect(shouldReport(new TypeError("요청 실패: fetch failed"))).toBe(true);
+        expect(shouldReport(Object.assign(new Error("권한 없음"), { response: { status: 403 } }))).toBe(true);
         expect(shouldReport("문자열 오류")).toBe(true);
     });
     it("동시 수정 충돌(409)은 안내 문구로 처리되므로 보내지 않는다", () => expect(shouldReport(apiError(409))).toBe(false));

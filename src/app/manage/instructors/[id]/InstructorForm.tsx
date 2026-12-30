@@ -565,21 +565,6 @@ function InstructorFormInner({
                 </Field>
 
                 <Field
-                    label="레슨 형태"
-                    htmlFor="lessonInfo"
-                    required
-                    hint="예: 1:1 Private & Group Lesson"
-                >
-                    <input
-                        id="lessonInfo"
-                        name="lessonInfo"
-                        defaultValue={data.lessonInfo}
-                        required
-                        className={inputClass}
-                    />
-                </Field>
-
-                <Field
                     label="레슨 소개"
                     htmlFor="about"
                     required
@@ -612,6 +597,21 @@ function InstructorFormInner({
                         className={textareaClass}
                     />
                 </Field>
+
+                {/* 지금 홈페이지에 나오지 않는 값. 예전에 적어 둔 내용은 그대로 보관한다. */}
+                <details className="group rounded-xl border border-neutral-200">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-4 py-3 hover:bg-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0 flex-1 text-sm font-bold break-keep">
+                            레슨 형태 <span className="font-normal text-neutral-600">(현재 홈페이지에 표시되지 않아요)</span>
+                        </span>
+                        <FoldMark />
+                    </summary>
+                    <div className="px-4 pb-4">
+                        <Field label="레슨 형태" htmlFor="lessonInfo" hint="비워 둬도 돼요. 예: 1:1 Private & Group Lesson">
+                            <input id="lessonInfo" name="lessonInfo" defaultValue={data.lessonInfo} className={inputClass} />
+                        </Field>
+                    </div>
+                </details>
             </Section>
 
             {/* 4. 작업물 (선택) */}

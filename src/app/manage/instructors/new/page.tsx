@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import InstructorForm, { type InstructorFormData } from "../[id]/InstructorForm";
 import ManageNav from "../../ManageNav";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewInstructorPage() {
     if (!(await isAuthenticated())) {
-        redirect("/manage/login");
+        redirect(manageLoginHref("/manage/instructors/new"));
     }
 
     const emptyData: InstructorFormData = {

@@ -1,3 +1,4 @@
+import { requireSiteSettings } from "@/lib/site-settings-server";
 import { Metadata } from "next";
 import { SITE_NAME_TEXT, getSiteUrl } from "@/config/site";
 import { client, sanityFetch } from "@/sanity/lib/client";
@@ -47,6 +48,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
         return notFound();
     }
 
+    await requireSiteSettings();
     const baseUrl = getSiteUrl();
     const jsonLd = {
         "@context": "https://schema.org",

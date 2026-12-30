@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "../_components/GuardedLink";
 import { saveSettings } from "./actions";
 import { Section, Field, ErrorSummary, inputClass, textareaClass, FieldErrorsProvider } from "../_components/FormParts";
 import { useGuardedForm } from "../_components/useGuardedForm";
 import { useManagedFormAction, type ManagedFormSession } from "../_components/useManagedFormAction";
 import SaveStatus from "../_components/SaveStatus";
+import { openFolds } from "../_components/openFolds";
+import IntroPhotos, { introPhotosSummary } from "./IntroPhotos";
+import { mergeHomeIntroImages, type HomeIntroImages } from "@/lib/home-intro-images";
 import { mapEmbedUrl, type SiteSettings } from "@/lib/site-settings";
 
-function ContactFormInner({ data, revision, onDiscard, session }: { data: SiteSettings; revision?: string; onDiscard: () => void; session: ManagedFormSession }) {
+const PHOTOS_ID = "home-photos";
+const NO_IMAGES = mergeHomeIntroImages(null);
+
+function ContactFormInner({ data, introImages, revision, onDiscard, session }: { data: SiteSettings; introImages: HomeIntroImages; revision?: string; onDiscard: () => void; session: ManagedFormSession }) {
     const { state, formAction, isPending } = session;
     const [mapQuery, setMapQuery] = useState(data.mapQuery);
     const [shownQuery, setShownQuery] = useState(data.mapQuery);
@@ -62,10 +68,10 @@ function ContactFormInner({ data, revision, onDiscard, session }: { data: SiteSe
                 <Field label="네이버 지도 장소 주소" htmlFor="naverMapPlaceUrl" required hint="Contact 페이지의 'Open in Naver Map' 버튼 (naver.com 주소)">
                     <input id="naverMapPlaceUrl" name="naverMapPlaceUrl" type="url" inputMode="url" defaultValue={data.naverMapPlaceUrl} className={inputClass} />
                 </Field>
-                <Field label="네이버 예약 주소" htmlFor="naverReservationUrl" required hint="스튜디오·클래스의 예약, 멤버십 버튼 (naver.com 주소)">
+                <Field label="네이버 예약 주소" htmlFor="naverReservationUrl" required hint="스튜디오·클래스의 예약·멤버십 버튼과 Contact 페이지의 'Naver Reservation' (naver.com 주소)">
                     <input id="naverReservationUrl" name="naverReservationUrl" type="url" inputMode="url" defaultValue={data.naverReservationUrl} className={inputClass} />
                 </Field>
-                <Field label="인스타그램 주소" htmlFor="instagramUrl" required hint="헤더의 인스타그램 아이콘 (instagram.com 주소)">
+                <Field label="인스타그램 주소" htmlFor="instagramUrl" required hint="헤더의 인스타그램 아이콘 (instagram.com 주소). 휴대폰 화면에는 이 아이콘이 나오지 않아요.">
                     <input id="instagramUrl" name="instagramUrl" type="url" inputMode="url" defaultValue={data.instagramUrl} className={inputClass} />
                 </Field>
                 <Field label="블로그 주소" htmlFor="blogUrl" required hint="스튜디오 페이지 아래의 블로그 링크">
@@ -80,6 +86,17 @@ function ContactFormInner({ data, revision, onDiscard, session }: { data: SiteSe
                 <Field label="소개 본문" htmlFor="homeIntro" required hint="빈 줄(Enter 두 번)로 문단을 나눠요. 문단 안에서 Enter를 한 번 누르면 데스크톱에서 줄이 바뀌어요.">
                     <textarea id="homeIntro" name="homeIntro" rows={9} defaultValue={data.homeIntro} className={textareaClass} />
                 </Field>
+            </Section>
+
+            <Section
+                id={PHOTOS_ID}
+                tour="contact-photos"
+                step={5}
+                title="홈페이지 소개 사진"
+                fold={{ defaultOpen: false, summary: introPhotosSummary(introImages) }}
+                hint="소개 문구 옆에 모여 나오는 사진 5장이에요. **자리와 크기는 그대로**이고 사진만 바뀌어요. 화면 크기에 따라 가장자리가 잘릴 수 있으니 중요한 부분은 **가운데**에 두세요. 여러 장을 바꿀 때는 **한 번에 3장까지** 고르고 저장하면 안전해요."
+            >
+                <IntroPhotos images={introImages} onChange={markDirty} />
             </Section>
 
             <div data-tour="form-save-bar" className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-neutral-200 px-5 py-3">
@@ -117,7 +134,14 @@ function ContactFormInner({ data, revision, onDiscard, session }: { data: SiteSe
 }
 
 /** "변경 버리기"를 누르면 key를 바꿔 폼 전체를 최신 data로 다시 마운트한다 */
-export default function ContactForm({ data, revision }: { data: SiteSettings; revision?: string }) {
+export default function ContactForm({ data, introImages = NO_IMAGES, revision }: { data: SiteSettings; introImages?: HomeIntroImages; revision?: string }) {
     const session = useManagedFormAction(saveSettings, revision);
-    return <ContactFormInner key={session.formKey} data={data} revision={revision} onDiscard={session.onDiscard} session={session} />;
+    // 홈페이지 지도에서 소개 사진을 눌러 들어오면 접힌 묶음을 펼쳐 바로 보여 준다
+    useEffect(() => {
+        if (window.location.hash !== `#${PHOTOS_ID}`) return;
+        const target = document.getElementById(PHOTOS_ID);
+        openFolds(target);
+        target?.scrollIntoView({ block: "start" });
+    }, []);
+    return <ContactFormInner key={session.formKey} data={data} introImages={introImages} revision={revision} onDiscard={session.onDiscard} session={session} />;
 }

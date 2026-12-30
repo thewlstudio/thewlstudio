@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CONTENT_ORDER } from "@/lib/content-order";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import ManageNav from "../ManageNav";
 import ReorderButtons from "../_components/ReorderButtons";
@@ -44,7 +45,7 @@ export default async function InstructorListPage({
     searchParams: Promise<{ view?: string }>;
 }) {
     if (!(await isAuthenticated())) {
-        redirect("/manage/login");
+        redirect(manageLoginHref("/manage/instructors"));
     }
 
     const { view } = await searchParams;
@@ -105,6 +106,20 @@ export default async function InstructorListPage({
                         </Link>
                     )}
                 </div>
+            )}
+
+            {!isTrashView && (
+                <Link
+                    data-tour="class-curriculum"
+                    href="/manage/instructors/curriculum"
+                    className="mb-4 flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-4 transition-all hover:border-black hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                    <span className="min-w-0">
+                        <span className="block text-base font-bold">Class 커리큘럼</span>
+                        <span className="block text-sm text-neutral-500 break-keep">개인 레슨·단체 수업 목록 고치기</span>
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 text-xl text-neutral-400">›</span>
+                </Link>
             )}
 
             {!isTrashView && trashedCount > 0 && (

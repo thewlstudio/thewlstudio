@@ -1,7 +1,7 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CopyAddressButton from "./CopyAddressButton";
-import { getSiteSettings } from "@/lib/site-settings-server";
+import { requireSiteSettings } from "@/lib/site-settings-server";
 import { mapEmbedUrl } from "@/lib/site-settings";
 import { publicPageMetadata, PUBLIC_SECTIONS } from "@/lib/public-metadata";
 import { SITE_NAME_LINES, SITE_NAME_TEXT } from "@/config/site";
@@ -9,7 +9,7 @@ import { SITE_NAME_LINES, SITE_NAME_TEXT } from "@/config/site";
 export const metadata = publicPageMetadata(PUBLIC_SECTIONS.contact);
 
 export default async function ContactPage() {
-    const settings = await getSiteSettings();
+    const { settings } = await requireSiteSettings();
     return (
         <main id="main-content" className="bg-white min-h-screen text-black font-sans">
             <Header />

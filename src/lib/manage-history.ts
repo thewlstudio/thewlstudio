@@ -1,3 +1,4 @@
+import { mergeClassCurriculum } from "./class-curriculum";
 import "server-only";
 import { publicDetailPath } from "./public-routes";
 import { dataset } from "@/sanity/env";
@@ -80,15 +81,16 @@ export const HISTORY_AREAS: Record<HistoryAreaKey, HistoryArea> = {
         },
     },
     contact: {
-        title: "연락처·링크",
+        title: "연락처·링크·홈 소개·커리큘럼",
         type: "siteSettings",
         tag: "siteSettings",
-        paths: ["/"],
+        paths: ["/", "/class", "/manage/instructors/curriculum"],
         fixedId: "siteSettings",
         back: () => "/manage/contact",
         labels: {
             phone: "전화번호", addressKo: "한글 주소", addressEn: "영문 주소", mapQuery: "지도 검색어", naverMapPlaceUrl: "네이버 지도 주소", naverReservationUrl: "네이버 예약 주소",
             instagramUrl: "인스타그램 주소", blogUrl: "블로그 주소", homeHeadline: "홈페이지 소개 제목", homeIntro: "홈페이지 소개 본문",
+            homeIntroImages: "홈페이지 소개 사진", classCurriculum: "클래스 커리큘럼",
         },
     },
 };
@@ -187,7 +189,19 @@ export function summarizeValue(v: unknown): string {
     if (typeof v === "string") return v.length > 60 ? `${v.slice(0, 60)}…` : v;
     if (typeof v === "number") return String(v);
     if (Array.isArray(v)) return `${v.length}개 항목`;
-    if (typeof v === "object") return "사진·객체";
+    if (typeof v === "object") {
+        const raw = v as Record<string, unknown>;
+        const keys = Object.keys(raw);
+        if (keys.some((k) => /^slot[1-5]$/.test(k)) || raw._type === "homeIntroImages") {
+            const slots = keys.filter((k) => /^slot[1-5]$/.test(k) && raw[k]).sort().map((k) => k.slice(-1));
+            return slots.length ? `교체 사진 ${slots.length}장 (${slots.join(", ")}번)` : "기본 사진";
+        }
+        if (keys.some((k) => ["privateItems", "groupTitle", "groupNote", "groupItems"].includes(k)) || raw._type === "classCurriculum") {
+            const c = mergeClassCurriculum(raw);
+            return `개인 수업: ${c.privateItems.join(" · ")} / ${c.groupTitle} (${c.groupNote}): ${c.groupItems.join(" · ")}`;
+        }
+        return "사진·객체";
+    }
     return String(v);
 }
 

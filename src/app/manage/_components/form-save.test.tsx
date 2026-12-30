@@ -7,6 +7,10 @@ import WorkForm, { type WorkFormData } from "../works/[id]/WorkForm";
 import CrewForm from "../crew/[id]/CrewForm";
 import InstructorForm from "../instructors/[id]/InstructorForm";
 import SpaceForm, { type SpaceFormData } from "../studio/[id]/SpaceForm";
+import CurriculumForm from "../instructors/curriculum/CurriculumForm";
+import { DEFAULT_CLASS_CURRICULUM } from "@/lib/class-curriculum";
+import { mergeHomeIntroImages } from "@/lib/home-intro-images";
+import { introPhotosSummary } from "../contact/IntroPhotos";
 import ContactForm from "../contact/ContactForm";
 import StudioInfoForm from "../studio/info/StudioInfoForm";
 import WorkBlocksEditor from "../works/[id]/WorkBlocksEditor";
@@ -34,6 +38,7 @@ vi.mock("../works/actions", () => ({ saveWork: save, createWork: save }));
 vi.mock("../crew/actions", () => ({ saveCrew: save, createCrew: save }));
 vi.mock("../instructors/actions", () => ({ saveInstructor: save, createInstructor: save }));
 vi.mock("../studio/actions", () => ({ saveSpace: save, createSpace: save }));
+vi.mock("../instructors/curriculum/actions", () => ({ saveCurriculum: save }));
 vi.mock("../contact/actions", () => ({ saveSettings: save }));
 vi.mock("../studio/info/actions", () => ({ saveStudioInfo: save }));
 vi.mock("./ImageCropper", () => ({ default: ({ inputId }: { inputId: string }) => <button type="button" data-crop-input={inputId}>사진 자르기</button> }));
@@ -408,7 +413,7 @@ describe("본문 한도 오류 후 편집 상태 보존", () => {
     });
 });
 
-describe("6개 관리 폼의 실패 복구", () => {
+describe("7개 관리 폼의 실패 복구", () => {
     const cases = [
         { name: "강사", id: "instructorName", node: <InstructorForm data={{ _id: "i1", _rev: "v1", isActive: true, instructorName: "강사", category: "VOCAL", subtitle: "클래스 소개", lessonInfo: "레슨 안내", about: ["레슨 소개"], process: ["커리큘럼"], imagePosition: "object-top", portfolioUrl: "", portfolioText: "", portfolioBtn: "", imageUrl: null, modalImageUrl: null, bgImageUrl: null }} /> },
         { name: "Crew", id: "name", node: <CrewForm data={{ _id: "c1", _rev: "v1", isActive: true, name: "CREW", koName: "크루", role: "프로듀서", slug: "crew", imageUrl: null, links: [], sections: [] }} /> },
@@ -416,7 +421,15 @@ describe("6개 관리 폼의 실패 복구", () => {
         { name: "공간", id: "name", node: <SpaceForm data={space} /> },
         { name: "연락처", id: "phone", node: <ContactForm data={FALLBACK_SETTINGS} revision="v1" /> },
         { name: "스튜디오 안내", id: "membershipNote", node: <StudioInfoForm data={FALLBACK_INFO} revision="v1" /> },
+        { name: "커리큘럼", id: "groupTitle", node: <CurriculumForm data={DEFAULT_CLASS_CURRICULUM} revision="v1" /> },
     ];
+    it("강사 레슨 형태는 비워서 제출할 수 있다", async () => {
+        await render(cases.find(c => c.name === "강사")!.node);
+        expect(field("lessonInfo").closest('[data-field-required="true"]')).toBeNull();
+        await input("lessonInfo", "");
+        await submit();
+        expect(save.mock.calls[0][1].getAll("lessonInfo")).toEqual([""]);
+    });
     it.each(cases.filter(({ node }) => !("revision" in node.props)))("$name — 새 항목을 만들 때는 수정 버전을 보내지 않는다", async ({ node }) => {
         await render(cloneElement(node, { mode: "create" }));
         expect(form().querySelector('[name="_rev"]')).toBeNull();
@@ -816,5 +829,55 @@ describe("저장 성공 후 기준값 동기화", () => {
         expect(next.get("linkKey_0")).toBe("saved-link");
         expect(next.get("linkIconKeep_0")).toBe("image-custom-icon");
         expect(host.querySelector('input[name="linkIconFile_0"]')).toBeNull();
+    });
+});
+
+describe("홈 소개 사진과 클래스 설정", () => {
+    it("사진 선택, 취소, 복원, 복원 취소에 따라 각각 한 가지 명령만 보낸다", async () => {
+        const images = mergeHomeIntroImages({ slot1: "https://cdn.sanity.io/images/orig.jpg" });
+        expect(introPhotosSummary(mergeHomeIntroImages(null))).toBe("5장 모두 기본 사진");
+        await render(<ContactForm data={FALLBACK_SETTINGS} revision="v1" introImages={images} />);
+        expect(host.textContent).toContain("5장 중 1장 바꿈");
+        const modes = () => Array.from(new FormData(form())).filter(([key]) => key.startsWith("homeIntroMode_")).map(([, value]) => value);
+        expect(modes()).toEqual(Array(5).fill("keep"));
+        await click("기본 사진으로 되돌리기");
+        expect(modes()).toEqual(["default", "keep", "keep", "keep", "keep"]);
+        await click("되돌리기 취소");
+        expect(modes()).toEqual(Array(5).fill("keep"));
+        const picker = field("homeIntroImage_slot1");
+        const files = [new File(["photo"], "photo.png", { type: "image/png" })];
+        Object.defineProperty(picker, "files", { configurable: true, get: () => files });
+        vi.spyOn(imageUpload, "prepareImageFile").mockResolvedValue({ file: files[0] });
+        await act(async () => { picker.dispatchEvent(new Event("change", { bubbles: true })); });
+        expect(modes()).toEqual(["new", "keep", "keep", "keep", "keep"]);
+        expect(host.textContent).toContain("새 사진을 골랐어요.");
+        files.pop();
+        await click("고른 사진 취소");
+        expect(modes()).toEqual(Array(5).fill("keep"));
+        expect(host.querySelector("img")?.getAttribute("src")).toBe(images.slot1);
+    });
+    it.each(["privateItems", "groupTitle", "groupNote", "groupItems"])("커리큘럼 %s는 필수이며 서버에 보내기 전에 확인한다", async id => {
+        const data = DEFAULT_CLASS_CURRICULUM;
+        await render(<CurriculumForm data={data} revision="r1" />);
+        expect([...new FormData(form())]).toEqual([
+            ["_rev", "r1"], ["privateItems", data.privateItems.join("\n")], ["groupTitle", data.groupTitle],
+            ["groupNote", data.groupNote], ["groupItems", data.groupItems.join("\n")],
+        ]);
+        expect(field(id).closest('[data-field-required="true"]')).toBeTruthy();
+        await input(id, " ");
+        await submit();
+        expect(save).not.toHaveBeenCalled();
+        expect(field(id).getAttribute("aria-invalid")).toBe("true");
+    });
+    it("회원권 접힌 요약과 입력칸을 벗어난 뒤의 저장 데이터에 원이 중복되지 않는다", async () => {
+        const data = { ...FALLBACK_INFO, memberships: [{ num: "1", label: "한달권", sub: "", price: "45,000 원 원" }] };
+        await render(<StudioInfoForm data={data} revision="v1" />);
+        expect(host.textContent).toContain("한달권 · 45,000원");
+        await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="회원권 1 펼치기"]')!.click(); });
+        const price = host.querySelector<HTMLInputElement>('input[id^="mem-price-"]')!;
+        await input(price, "60,000원 원");
+        await act(async () => { price.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+        expect(price.value).toBe("60,000");
+        expect(JSON.parse(String(new FormData(form()).get("dataJson"))).memberships[0].price).toBe("60,000");
     });
 });

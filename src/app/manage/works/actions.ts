@@ -71,7 +71,7 @@ function parseBasic(formData: FormData): Parsed | { error: string; fields: Field
     }
 
     return {
-        fields: { isActive: String(formData.get("isActive") ?? "true") === "true", title, artist, releaseDate: `${m[1]}. ${m[2]}. ${m[3]}.` },
+        fields: { isActive: String(formData.get("isActive") ?? "false") === "true", title, artist, releaseDate: `${m[1]}. ${m[2]}. ${m[3]}.` },
         optional: { youtubeUrl, instagramId, instagramUrl },
     };
 }

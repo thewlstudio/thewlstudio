@@ -1,6 +1,7 @@
 import Link from "../../../_components/GuardedLink";
 import { notFound, redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { getWriteClient, isWriteConfigured } from "@/sanity/lib/writeClient";
 import { buildHistoryRows, buildRestoredDoc, changedKeys, docAt, HISTORY_AREAS, historyValue, isHistoryArea, isHistoryDocument, isHistoryDocumentId, listRevisions, summarizeValue } from "@/lib/manage-history";
 import { formatAbsolute, formatUpdated } from "@/lib/format-updated";
@@ -32,8 +33,8 @@ export default async function HistoryPage({
     params: Promise<{ area: string; id: string }>;
     searchParams: Promise<{ at?: string }>;
 }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
     const { area, id: rawId } = await params;
+    if (!(await isAuthenticated())) redirect(manageLoginHref(`/manage/history/${area}/${rawId}`));
     const { at } = await searchParams;
     if (!isHistoryArea(area)) notFound();
     const cfg = HISTORY_AREAS[area];
@@ -77,7 +78,7 @@ export default async function HistoryPage({
     if (!isHistoryDocument(current, id, cfg.type)) notFound();
     if (revisions.length === 0) return (
         <Shell back={back} title={cfg.title}>
-            <p role="status" className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm leading-relaxed">확인할 수 있는 저장 기록이 없어요. 보관 기간이나 이력 접근 권한에 따라 기록이 보이지 않을 수 있어요. 현재 내용은 수정 화면에서 확인할 수 있어요.</p>
+            <p role="status" className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm leading-relaxed">확인할 수 있는 저장 기록이 없어요. 보관 기간(무료 3일, 유료 90일)이 지났거나 이력 접근 권한이 없으면 기록이 보이지 않을 수 있어요. 현재 내용은 수정 화면에서 확인할 수 있어요.</p>
         </Shell>
     );
 
@@ -101,7 +102,7 @@ export default async function HistoryPage({
             <div className="mb-5">
                 <h2 className="text-2xl md:text-3xl font-black tracking-tight">{cfg.title} 변경 이력</h2>
                 <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
-                    저장할 때마다 기록돼요. 이전 상태를 확인하고 되돌릴 수 있고, 되돌린 뒤의 상태도 이력에 남아서 다시 되돌릴 수 있어요. 이력은 Sanity 요금제에 따라 일정 기간만 보관돼요.
+                    저장할 때마다 기록돼요. 이전 상태를 확인하고 되돌릴 수 있고, 되돌린 뒤의 상태도 이력에 남아서 다시 되돌릴 수 있어요. 이력은 내용을 보관하는 Sanity의 요금제에 따라 <strong>무료 3일, 유료(Growth) 90일</strong> 동안만 남아요. 더 오래된 내용은 백업에서만 찾을 수 있어요.
                 </p>
             </div>
 

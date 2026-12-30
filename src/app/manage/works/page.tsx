@@ -3,6 +3,7 @@ import Image from "@/components/CmsImage";
 import { redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import ManageNav from "../ManageNav";
 import RestoreButton from "../_components/RestoreButton";
@@ -25,7 +26,7 @@ const listQuery = `*[_type == "work" && !(trashed == true)] | order(releaseDate 
 const trashedQuery = `*[_type == "work" && trashed == true] | order(_updatedAt desc) { _id, _type, _updatedAt, trashed, isActive, title, artist, releaseDate, coverImage }`;
 
 export default async function WorksListPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref("/manage/works"));
 
     const { view } = await searchParams;
     const isTrashView = view === "trash";

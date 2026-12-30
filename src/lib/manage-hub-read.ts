@@ -14,7 +14,7 @@ export const HUB_RECENT_META: Record<RecentType, { area: string; href: (id: stri
     work: { area: "Works", href: (id) => `/manage/works/${encodeURIComponent(id)}`, fallback: "작업물" },
     studioSpace: { area: "Studio", href: (id) => `/manage/studio/${encodeURIComponent(id)}`, fallback: "공간" },
     studioInfo: { area: "Studio", href: () => "/manage/studio/info", fallback: "서비스·장비·멤버십·이용 안내", fixedId: "studioInfo" },
-    siteSettings: { area: "Contact", href: () => "/manage/contact", fallback: "연락처·링크·홈페이지 소개", fixedId: "siteSettings" },
+    siteSettings: { area: "Contact", href: () => "/manage/contact", fallback: "연락처·링크·홈 소개·커리큘럼", fixedId: "siteSettings" },
 };
 
 /** 읽기 실패와 실제 0건을 구분한다. 알려진 건수 외의 원본 필드는 반환하지 않는다. */

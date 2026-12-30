@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import ManageNav from "../../ManageNav";
 import CrewForm, { type CrewFormData } from "../[id]/CrewForm";
 
@@ -7,7 +8,7 @@ export const metadata = { title: "새 크루 추가" };
 export const dynamic = "force-dynamic";
 
 export default async function NewCrewPage() {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref("/manage/crew/new"));
 
     const empty: CrewFormData = {
         _id: "",

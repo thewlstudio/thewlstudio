@@ -114,3 +114,5 @@ describe("사이트맵 생성 실패 격리와 데이터 정리", () => {
         expect((result.find((row) => row.url.endsWith("/works/one"))!.lastModified as Date).toISOString()).toBe("2026-10-26T10:20:30.000Z");
     });
 });
+
+vi.mock("@/lib/site-settings-server", () => ({ requireSiteSettings: async () => ({}) }));

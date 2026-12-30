@@ -128,3 +128,5 @@ describe("Crew의 알려진 본문 자료형과 키 문맥", () => {
         expect(JSON.stringify(document)).toBe(before);
     });
 });
+
+vi.mock("@/lib/site-settings-server", () => ({ requireSiteSettings: async () => ({}) }));

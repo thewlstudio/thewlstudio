@@ -41,7 +41,7 @@ describe("공개 상태 선택(4개 영역 공통)", () => {
 });
 
 describe("저장 안내 문구", () => {
-    it.each([[true, true, "추가하면 홈페이지에 바로 반영돼요."], [false, true, "저장하면 홈페이지에 바로 반영돼요."], [true, false, "추가하면 홈페이지에서 숨겨져요."], [false, false, "저장하면 홈페이지에서 숨겨져요."]])("만들기=%s 공개=%s → %s", (create, active, text) => {
+    it.each([[true, true, "추가하면 홈페이지에 바로 반영돼요."], [false, true, "저장하면 홈페이지에 바로 반영돼요."], [true, false, "추가해도 홈페이지에는 아직 나오지 않아요."], [false, false, "저장하면 홈페이지에서 숨겨져요."]])("만들기=%s 공개=%s → %s", (create, active, text) => {
         expect(saveNote(create, active)).toBe(text);
     });
     it("홈페이지에서 숨김을 선택했으면 '바로 반영'이라고 말하지 않고 미리보기를 안내한다", () => {

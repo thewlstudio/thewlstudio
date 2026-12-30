@@ -121,8 +121,7 @@ export const instructorType = defineType({
             name: 'lessonInfo',
             title: '레슨 형태 정보',
             type: 'string',
-            description: '예: 1:1 Private & Group Lesson',
-            validation: (Rule) => Rule.required(),
+            description: '선택 사항이에요. 현재 홈페이지에는 표시되지 않아요.',
         }),
         defineField({
             name: 'about',

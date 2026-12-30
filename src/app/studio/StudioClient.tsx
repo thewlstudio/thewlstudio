@@ -12,6 +12,7 @@ import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import Lines from "@/components/Lines";
 import type { StudioSpaceData } from "@/lib/studio-spaces";
 import type { StudioInfo } from "@/lib/studio-info";
+import { stripWon } from "@/lib/price-text";
 
 /** 비어 있으면 숨기고, 한 자리 숫자만 두 자리로 맞춘다. */
 function membershipNumber(value: unknown): string {
@@ -344,7 +345,7 @@ export default function StudioClient({ rooms, lobby, info }: { rooms: StudioSpac
                                 </p>
                                 <div className="mt-auto">
                                     <p className="text-3xl font-black tracking-tighter tabular-nums">
-                                        {item.price}
+                                        {stripWon(item.price)}
                                         <span className="text-base font-semibold text-neutral-400 ml-1.5 font-sans">원</span>
                                     </p>
                                 </div>

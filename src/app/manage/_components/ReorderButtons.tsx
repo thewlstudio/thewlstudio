@@ -30,6 +30,7 @@ export default function ReorderButtons({
     const run = (direction: "up" | "down") => {
         saveOrder(() => move(documentId, direction), {
             onStart: () => setError(null),
+            onSuccess: () => toast.show({ message: "순서를 바꿨어요." }),
             onError: (message) => {
                 setError(message);
                 toast.show({ message, tone: "info" });
@@ -38,7 +39,7 @@ export default function ReorderButtons({
     };
 
     const btn =
-        "w-9 h-8 flex items-center justify-center text-neutral-500 hover:bg-neutral-100 hover:text-black disabled:opacity-20 disabled:hover:bg-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
+        "w-10 h-10 md:w-9 md:h-8 flex items-center justify-center text-neutral-500 hover:bg-neutral-100 hover:text-black disabled:opacity-20 disabled:hover:bg-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
     return (
         <div data-tour="list-reorder" className="flex flex-col shrink-0">
             <button type="button" disabled={disableUp || isPending} onClick={() => run("up")} aria-label={label ? `${label} 위로 이동` : "위로 이동"} className={`${btn} rounded-t-lg`}>

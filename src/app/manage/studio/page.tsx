@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { STUDIO_CONTENT_ORDER } from "@/lib/content-order";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import ManageNav from "../ManageNav";
 import ReorderButtons from "../_components/ReorderButtons";
@@ -27,7 +28,7 @@ const listQuery = `*[_type == "studioSpace" && !(trashed == true)] | order(${STU
 const trashedQuery = `*[_type == "studioSpace" && trashed == true] | order(_updatedAt desc) { ${fields} }`;
 
 export default async function StudioSpacesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref("/manage/studio"));
 
     const { view } = await searchParams;
     const isTrashView = view === "trash";

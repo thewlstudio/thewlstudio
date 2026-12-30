@@ -10,6 +10,7 @@ import SaveStatus from "../../_components/SaveStatus";
 import { LinesEditor, dangerBtn, dashedBtn, move, smallBtn } from "../../_components/listUi";
 import { ExpandControls, Summary, ToggleButton, snippet, useOpenKeys } from "../../_components/Collapse";
 import { eulReul } from "@/lib/josa";
+import { stripWon } from "@/lib/price-text";
 import type { StudioInfoForManage } from "@/lib/studio-info";
 
 let seq = 0;
@@ -179,7 +180,7 @@ function StudioInfoFormInner({ data, revision, onDiscard, session }: { data: Stu
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="min-w-0 flex-1 basis-40">
                                         <p className="text-sm font-bold">회원권 {i + 1}</p>
-                                        {!col.isOpen(m.key) && <Summary>{[m.label, m.price && `${m.price}원`].filter(Boolean).join(" · ") || "비어 있음"}</Summary>}
+                                        {!col.isOpen(m.key) && <Summary>{[m.label, m.price && `${stripWon(m.price)}원`].filter(Boolean).join(" · ") || "비어 있음"}</Summary>}
                                     </div>
                                     <RowTools toggle={<ToggleButton open={col.isOpen(m.key)} onClick={() => col.toggle(m.key)} name={`회원권 ${i + 1}`} />} name="회원권" i={i} count={memberships.length} onMove={(to) => set(setMemberships)(move(memberships, i, to))} onRemove={() => set(setMemberships)(memberships.filter((_, idx) => idx !== i))} />
                                 </div>
@@ -193,8 +194,8 @@ function StudioInfoFormInner({ data, revision, onDiscard, session }: { data: Stu
                                 <Field label="영문 이름" htmlFor={`mem-sub-${m.key}`} hint="예: 1 Month Pass">
                                     <input id={`mem-sub-${m.key}`} value={m.sub} onChange={(e) => upd({ sub: e.target.value })} className={inputClass} />
                                 </Field>
-                                <Field label="금액" htmlFor={`mem-price-${m.key}`} required hint="예: 40,000 (뒤에 '원'이 자동으로 붙어요)">
-                                    <input id={`mem-price-${m.key}`} value={m.price} onChange={(e) => upd({ price: e.target.value })} className={inputClass} />
+                                <Field label="금액" htmlFor={`mem-price-${m.key}`} required hint="숫자만 적어 주세요. 예: 40,000 (뒤에 '원'이 자동으로 붙어요)">
+                                    <input id={`mem-price-${m.key}`} value={m.price} onChange={(e) => upd({ price: e.target.value })} onBlur={(e) => { const price = stripWon(e.target.value); if (price !== e.target.value) upd({ price }); }} className={inputClass} />
                                 </Field>
                                 </div>
                             </div>
@@ -211,7 +212,7 @@ function StudioInfoFormInner({ data, revision, onDiscard, session }: { data: Stu
                 </Field>
             </Section>
 
-            <Section step={4} title="이용 안내" help="주차·편의시설·CCTV·수칙 영역이에요. 붉은 강조 문구는 **짧게** 적는 게 좋아요." hint="GUIDELINES & AMENITIES 영역이에요.">
+            <Section tour="info-guide" step={4} title="이용 안내" help="주차·편의시설·CCTV·수칙 영역이에요. 붉은 강조 문구는 **짧게** 적는 게 좋아요." hint="GUIDELINES & AMENITIES 영역이에요.">
                 <Field label="소개 문구" htmlFor="guidelinesIntro" hint="Enter로 줄을 나누면 데스크톱에서 줄이 바뀌어요.">
                     <textarea id="guidelinesIntro" rows={5} value={text.guidelinesIntro} onChange={setT("guidelinesIntro")} className={textareaClass} />
                 </Field>

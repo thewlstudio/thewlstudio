@@ -38,7 +38,7 @@ describe("허브 보조 데이터 읽기", () => {
         recent = []; const result = await html(); expect(result).not.toContain("최근 수정 목록을 불러오지 못했어요"); expect(result).not.toContain('data-tour="hub-recent"');
     });
     it("고정 설정 문서는 맞는 ID일 때만 최근 수정 링크로 쓴다", async () => {
-        recent = [{ ...record(), _id: "siteSettings", _type: "siteSettings", title: null }]; expect(await html()).toContain("연락처·링크·홈페이지 소개");
+        recent = [{ ...record(), _id: "siteSettings", _type: "siteSettings", title: null }]; expect(await html()).toContain("연락처·링크·홈 소개·커리큘럼");
         recent = [{ ...record(), _id: "other", _type: "siteSettings" }]; expect(await html()).toContain("최근 수정 목록을 불러오지 못했어요");
     });
 });

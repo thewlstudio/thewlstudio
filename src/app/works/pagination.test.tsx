@@ -141,3 +141,5 @@ describe("Works의 서버 렌더링과 페이지 이동", () => {
         expect(titles()).toEqual(["작품 25"]);
     });
 });
+
+vi.mock("@/lib/site-settings-server", () => ({ requireSiteSettings: async () => ({}) }));

@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from "@/config/default-content";
 import { externalHttpUrl } from "./content-urls";
 
-/** 사이트 공통 연락처·링크. 값은 Sanity(siteSettings)에서 오고, 없거나 조회에 실패하면 FALLBACK을 쓴다. */
+/** 사이트 공통 연락처·링크. 값은 Sanity(siteSettings)에서 오고, 정상 응답에서 비어 있는 항목은 FALLBACK을 쓴다. */
 export type SiteSettings = {
     phone: string;
     addressKo: string;
@@ -17,7 +17,7 @@ export type SiteSettings = {
     homeIntro: string;
 };
 
-/** 조회 실패·문서 없음일 때 쓰는 기본값. 값은 고객 고유 내용이라 src/config/default-content.ts에 있다. */
+/** 문서·필드가 없을 때 쓰는 기본값. 값은 고객 고유 내용이라 src/config/default-content.ts에 있다. */
 export const FALLBACK_SETTINGS: SiteSettings = DEFAULT_SETTINGS;
 
 type Partial_ = Partial<Record<keyof SiteSettings, unknown>> | null | undefined;

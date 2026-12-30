@@ -18,7 +18,7 @@ export function isWriteConfigured(): boolean {
 export function getWriteClient() {
     if (!token) {
         throw new Error(
-            "SANITY_API_WRITE_TOKEN이 설정되지 않았습니다. Sanity 대시보드에서 Editor 권한 토큰을 발급받아 환경변수에 추가해 주세요."
+            "저장 기능이 아직 설정되지 않았어요. 관리자에게 저장소 쓰기 권한 설정을 요청해 주세요."
         );
     }
     return createClient({

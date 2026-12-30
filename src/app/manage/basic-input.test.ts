@@ -1,8 +1,8 @@
 import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveInstructor, createInstructor } from "./instructors/actions";
-import { saveCrew, createCrew } from "./crew/actions";
-import { saveWork, createWork } from "./works/actions";
+import { saveCrew, createCrew, moveCrewOrder } from "./crew/actions";
+import { saveWork, createWork, deleteWork, restoreWork } from "./works/actions";
 import { saveSpace, createSpace } from "./studio/actions";
 import { saveSettings } from "./contact/actions";
 import { saveStudioInfo } from "./studio/info/actions";
@@ -20,7 +20,7 @@ vi.mock("@/sanity/lib/writeClient", () => ({ getWriteClient: () => client }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: navigate }));
 const areas = [
-    { type: "instructor", save: saveInstructor, create: createInstructor, fields: ["instructorName", "category", "subtitle", "lessonInfo", "portfolioUrl", "portfolioText", "portfolioBtn", "imagePosition", "isActive", "documentId"], optional: ["portfolioUrl", "portfolioText", "portfolioBtn", "imagePosition"] },
+    { type: "instructor", save: saveInstructor, create: createInstructor, fields: ["instructorName", "category", "subtitle", "lessonInfo", "portfolioUrl", "portfolioText", "portfolioBtn", "imagePosition", "isActive", "documentId"], optional: ["lessonInfo", "portfolioUrl", "portfolioText", "portfolioBtn", "imagePosition"] },
     { type: "crew", save: saveCrew, create: createCrew, fields: ["name", "koName", "role", "isActive", "documentId", "sectionsJson", "slug"], optional: [] },
     { type: "work", save: saveWork, create: createWork, fields: ["title", "artist", "releaseDate", "youtubeUrl", "instagramId", "instagramUrl", "isActive", "documentId", "blocksJson", "slug"], optional: ["youtubeUrl", "instagramId", "instagramUrl"] },
     { type: "studioSpace", save: saveSpace, create: createSpace, fields: ["name", "subtitle", "description", "isActive", "documentId", "kind", "listsJson"], optional: ["subtitle", "description"] },
@@ -47,7 +47,7 @@ function noWrites() {
 }
 beforeEach(() => {
     vi.resetAllMocks(); vi.spyOn(console, "error").mockImplementation(() => {}); auth.mockResolvedValue(undefined);
-    db.doc = { _id: "document", _type: "instructor", _rev: "v1", isActive: false, portfolioUrl: "https://old.example.com", portfolioText: "기존 설명", portfolioBtn: "기존 버튼", imagePosition: "object-bottom", youtubeUrl: "https://old.example.com", instagramId: "old", instagramUrl: "https://instagram.com/old", subtitle: "기존 부제", description: "기존 설명", prices: [], images: [], links: [] };
+    db.doc = { _id: "document", _type: "instructor", _rev: "v1", isActive: false, lessonInfo: "기존 수업", portfolioUrl: "https://old.example.com", portfolioText: "기존 설명", portfolioBtn: "기존 버튼", imagePosition: "object-bottom", youtubeUrl: "https://old.example.com", instagramId: "old", instagramUrl: "https://instagram.com/old", subtitle: "기존 부제", description: "기존 설명", prices: [], images: [], links: [] };
     db.fields = {}; db.unset = []; client.getDocument.mockImplementation(async () => structuredClone(db.doc));
     client.fetch.mockImplementation(async (query: string) => query.startsWith("count(") ? 0 : []); client.assets.upload.mockResolvedValue({ _id: "image-uploaded" });
     client.patch.mockReturnValue(patch); patch.ifRevisionId.mockReturnValue(patch);
@@ -87,8 +87,8 @@ describe.each(areas)("$type 기본 입력", ({ type, save, create, fields, optio
     it.each(["true", "false"])("공개 상태 %s의 명시적 변경은 유지한다", async (value) => {
         const data = form(type); data.set("isActive", value); expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc.isActive).toBe(value === "true");
     });
-    it("생성에서 공개 상태 생략은 기존의 공개 기본값을 사용한다", async () => {
-        const data = form(type); data.delete("isActive"); await create(null, data); expect(db.fields.isActive).toBe(true);
+    it("생성에서 공개 상태를 생략하면 작업물만 숨김으로 시작한다", async () => {
+        const data = form(type); data.delete("isActive"); await create(null, data); expect(db.fields.isActive).toBe(type !== "work");
     });
 });
 describe.each([{ type: "siteSettings", action: saveSettings, fields: Object.keys(FALLBACK_SETTINGS) }, { type: "studioInfo", action: saveStudioInfo, fields: ["dataJson"] }])("$type 단일 문서 입력", ({ type, action, fields }) => {
@@ -125,4 +125,42 @@ it.each([
 it.each([...areas.map(({ type, save }) => ({ type, save })), { type: "siteSettings", save: saveSettings }, { type: "studioInfo", save: saveStudioInfo }])("$type 입력 검증보다 인증을 먼저 한다", async ({ type, save }) => {
     auth.mockRejectedValue(new Error("로그인이 필요해요")); const data = form(type); data.append("isActive", "bad");
     expect(await save(null, data)).toMatchObject({ ok: false, error: "로그인이 필요해요" }); expect(client.getDocument).not.toHaveBeenCalled(); noWrites();
+});
+
+it("강사 레슨 형태를 명시적으로 비우면 원본에서 지운다", async () => {
+    const data = form("instructor"); data.set("lessonInfo", " ");
+    expect((await saveInstructor(null, data)).ok).toBe(true);
+    expect(db.unset).toContain("lessonInfo"); expect(db.doc).not.toHaveProperty("lessonInfo");
+});
+it("신규 강사는 레슨 형태 없이 등록된다", async () => {
+    const data = form("instructor"); data.delete("lessonInfo");
+    await createInstructor(null, data);
+    expect(client.create).toHaveBeenCalledTimes(1); expect(db.fields).not.toHaveProperty("lessonInfo");
+});
+
+describe("실제 관리 액션의 저장소 오류 안내", () => {
+    it.each([deleteWork, restoreWork])("휴지통 변경 #%#는 권한 오류 원문을 노출하지 않는다", async mutate => {
+        db.doc._type = "work";
+        db.doc.trashed = mutate === restoreWork;
+        const raw = Object.assign(new Error("Unauthorized - Session not found"), { statusCode: 401 });
+        patch.commit.mockRejectedValue(raw);
+        const result = await mutate("document");
+        expect(result).toMatchObject({ ok: false, error: expect.stringContaining("접근할 권한") });
+        expect(JSON.stringify(result)).not.toContain(raw.message);
+        expect(console.error).toHaveBeenCalledWith("[manage-patch:commit]", raw);
+        expect(updateTag).not.toHaveBeenCalled();
+    });
+    it("새 작업물 생성 단계의 서비스 중단은 중복 생성 주의를 포함한다", async () => {
+        client.create.mockRejectedValue(Object.assign(new Error("Service Unavailable"), { statusCode: 503 }));
+        const result = await createWork(null, form("work"));
+        expect(result).toMatchObject({ ok: false, error: expect.stringContaining("이미 추가됐을 수") });
+        expect(JSON.stringify(result)).toContain("저장소가 잠시 응답하지 않아요");
+        expect(JSON.stringify(result)).not.toContain("Service Unavailable");
+        expect(client.create).toHaveBeenCalledTimes(1);
+    });
+    it("순서 조회 중 요청 한도 초과는 잠시 기다리라고 안내한다", async () => {
+        client.fetch.mockRejectedValue(Object.assign(new Error("Too Many Requests"), { statusCode: 429 }));
+        expect(await moveCrewOrder("document", "up")).toEqual({ ok: false, error: "요청이 너무 많아요. 잠시 기다린 뒤 다시 시도해 주세요." });
+        noWrites();
+    });
 });

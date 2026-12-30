@@ -29,12 +29,13 @@ const code = (s: string) =>
 const forms = files.filter((f) => /Form\.tsx$/.test(f) && read(f).includes("useGuardedForm"));
 
 describe("저장 폼 규칙", () => {
-    it("저장 폼이 6개 있다 (강사·크루·작업물·공간·스튜디오 안내·연락처)", () => {
+    it("저장 폼이 7개 있다 (강사·커리큘럼·크루·작업물·공간·스튜디오 안내·연락처)", () => {
         expect(forms.map(rel).sort()).toMatchInlineSnapshot(`
           [
             "app/manage/contact/ContactForm.tsx",
             "app/manage/crew/[id]/CrewForm.tsx",
             "app/manage/instructors/[id]/InstructorForm.tsx",
+            "app/manage/instructors/curriculum/CurriculumForm.tsx",
             "app/manage/studio/[id]/SpaceForm.tsx",
             "app/manage/studio/info/StudioInfoForm.tsx",
             "app/manage/works/[id]/WorkForm.tsx",

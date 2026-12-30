@@ -1,6 +1,8 @@
 import "server-only";
 import type { getWriteClient } from "@/sanity/lib/writeClient";
 import { EMPTY_MANAGE_IMAGE, manageImageSizeError, MAX_MANAGE_IMAGE_BYTES } from "./manage-image-policy";
+import { reportError } from "./error-reporting";
+import { serviceMessage } from "./manage-service-error";
 import { formPayloadError } from "./manage-form-payload";
 
 function imageFile(value: unknown): File | null {
@@ -86,9 +88,8 @@ export async function uploadImageIfPresent(
         if (!asset || typeof asset._id !== "string" || !/^image-[A-Za-z0-9][A-Za-z0-9-]*$/.test(asset._id)) throw new Error("Invalid image upload response");
     } catch (error) {
         // 파일·요청 헤더·API 오류 원문은 운영자 화면이나 로그에 그대로 남기지 않는다.
-        const statusCode = error && typeof error === "object" && "statusCode" in error && typeof error.statusCode === "number" ? error.statusCode : undefined;
-        console.error("[manage-upload] image upload failed", { statusCode });
-        throw new Error("사진을 올리지 못했어요. 파일 형식과 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+        reportError("manage-upload", error);
+        throw new Error(`사진을 올리지 못했어요. ${serviceMessage(error) ?? "파일 형식과 연결 상태를 확인한 뒤 다시 시도해 주세요."}`);
     }
     return {
         _type: "image" as const,

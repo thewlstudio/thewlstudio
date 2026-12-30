@@ -215,3 +215,10 @@ describe("순서 저장 잠금·실패 복구", () => {
         expect(refresh).not.toHaveBeenCalled();
     });
 });
+
+it("버튼 순서 이동을 완료하면 한 번만 알린다", async () => {
+    await render(rows());
+    await clickLabel("아래로 이동");
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenCalledExactlyOnceWith({ message: "순서를 바꿨어요." });
+});

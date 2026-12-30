@@ -145,3 +145,28 @@ describe('공개 페이지의 의미 구조', () => {
         expect(new Set(names).size).toBe(names.length);
     });
 });
+
+import { mergeHomeIntroImages } from '@/lib/home-intro-images';
+
+it('홈 사진의 순서를 지키고 교체한 칸만 바꾼다', async () => {
+    const sources = () => [...host.querySelectorAll('img')].map(img => img.getAttribute('src'));
+    const defaults = ['/images/lobby_2.jpg', '/images/room_a_3.jpg', '/images/room_c_3.jpg', '/images/room_d_1.jpg', '/images/room_b_3.jpg'];
+    await render(<About />);
+    expect(sources()).toEqual(defaults);
+    const slot3 = 'https://cdn.sanity.io/images/replacement.jpg';
+    await render(<About images={mergeHomeIntroImages({ slot3 })} />);
+    expect(sources()).toEqual(defaults.with(2, slot3));
+});
+it('Class 커리큘럼 기본값과 변경값을 화면에 표시한다', async () => {
+    await render(<ClassClient initialInstructors={[]} />);
+    for (const text of ['통기타, 일렉기타', 'Group Class', '(2-5인)', '통기타 기초 단체수업']) expect(host.textContent).toContain(text);
+    await render(<ClassClient initialInstructors={[]} curriculum={{ privateItems: ['개인 피아노'], groupTitle: '합주', groupNote: '6인', groupItems: ['밴드 수업'] }} />);
+    for (const text of ['개인 피아노', '합주', '(6인)', '밴드 수업']) expect(host.textContent).toContain(text);
+    expect(host.textContent).not.toContain('Group Class');
+});
+it('이미 통화 단위가 붙어 있는 예전 회원권에도 원을 한 번만 붙인다', async () => {
+    const info = { ...FALLBACK_INFO, memberships: [{ num: '1', label: '한달권', sub: '', price: '45,123 원 원' }] };
+    await render(<StudioClient rooms={[]} lobby={null} info={info} />);
+    expect(host.textContent).toContain('45,123원');
+    expect(host.textContent).not.toMatch(/45,123\s*원\s*원/);
+});

@@ -70,8 +70,8 @@ export default async function RootLayout({
             logo: `${baseUrl}${PUBLIC_LOGO.url}`,
             description: SITE_DESCRIPTION,
             // 자유 입력 주소를 시·구로 추측 분할하지 않고 공개된 전체 주소를 전달한다.
-            address: { "@type": "PostalAddress", streetAddress: settings.addressKo },
-            telephone: settings.phone,
+            address: settings.addressKo ? { "@type": "PostalAddress", streetAddress: settings.addressKo } : undefined,
+            telephone: settings.phone || undefined,
           }) }}
         />
         <script

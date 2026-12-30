@@ -14,7 +14,7 @@ export default function SaveStatus({ state, hidden = false }: { state: State; hi
             ) : expired ? (
                 <p className="text-sm font-bold text-red-600 leading-relaxed">
                     로그인이 만료돼서 저장하지 못했어요. 작성한 내용은 그대로 있어요.{" "}
-                    <a href="/manage/login" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                    <a href="/manage/login?reauth=1" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                         새 탭에서 다시 로그인
                     </a>
                     한 뒤 &lsquo;저장하기&rsquo;를 다시 눌러 주세요.

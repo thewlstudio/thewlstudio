@@ -11,6 +11,7 @@ describe("tourForPath — 주소별 화면 안내", () => {
         ["/manage/studio/info", "studio-info"],
         ["/manage/crew", "list-crew"],
         ["/manage/instructors", "list-instructors"],
+        ["/manage/instructors/curriculum", "curriculum"],
         ["/manage/works", "list-works"],
         ["/manage/studio", "list-studio"],
         ["/manage/crew/abc123", "form-crew"],
@@ -39,7 +40,7 @@ describe("tourForPath — 주소별 화면 안내", () => {
 });
 
 describe("투어 내용 규칙", () => {
-    const paths = ["/manage", "/manage/contact", "/manage/studio/info", "/manage/crew", "/manage/works", "/manage/crew/x", "/manage/works/x", "/manage/history/crew/x"];
+    const paths = ["/manage", "/manage/instructors", "/manage/instructors/curriculum", "/manage/contact", "/manage/studio/info", "/manage/crew", "/manage/works", "/manage/crew/x", "/manage/works/x", "/manage/history/crew/x"];
 
     it.each(paths)("%s — 단계는 6개 이하(작업물 수정은 7개 이하), 제목·본문이 있다", (p) => {
         const t = tourForPath(p)!;
@@ -70,4 +71,13 @@ describe("투어 내용 규칙", () => {
         const missing = [...names].filter((n) => !src.includes(`"${n}"`));
         expect(missing).toEqual([]);
     });
+});
+
+it("강사 목록은 네 번째 커리큘럼을 포함한 6단계, 커리큘럼 편집은 3단계다", () => {
+    const steps = tourForPath("/manage/instructors")!.steps;
+    expect(steps).toHaveLength(6);
+    expect(steps[3]).toMatchObject({ title: "Class 커리큘럼", target: '[data-tour="class-curriculum"]' });
+    expect(tourForPath("/manage/instructors/curriculum")!.steps.map(s => s.target)).toEqual([
+        '[data-tour="curriculum-private"]', '[data-tour="curriculum-group"]', '[data-tour="form-save-bar"]',
+    ]);
 });

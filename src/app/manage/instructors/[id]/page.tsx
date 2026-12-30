@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import InstructorForm, { type InstructorFormData } from "./InstructorForm";
 import DeleteInstructorButton from "./DeleteInstructorButton";
@@ -45,7 +46,7 @@ export default async function EditInstructorPage({
     params: Promise<{ id: string }>;
 }) {
     if (!(await isAuthenticated())) {
-        redirect("/manage/login");
+        redirect(manageLoginHref(`/manage/instructors/${(await params).id}`));
     }
 
     const { id } = await params;

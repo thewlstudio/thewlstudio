@@ -5,6 +5,9 @@ import { openedRevision } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { getWriteClient } from "@/sanity/lib/writeClient";
 import { labelsEulReul } from "@/lib/josa";
+import { HOME_INTRO_SLOTS } from "@/lib/home-intro-images";
+import { formPayloadError } from "@/lib/manage-form-payload";
+import { hasManageImageFile, uploadImageIfPresent } from "@/lib/manage-upload";
 import { managedSaveFailure, saveManagedSingleton } from "@/lib/manage-target";
 import { externalHttpUrl } from "@/lib/content-urls";
 import { SITE_SETTINGS_LINK_HOSTS, siteSettingsLinkUrl, siteSettingsPhone, type SiteSettingsLinkKey } from "@/lib/site-settings";
@@ -31,6 +34,7 @@ const RULES: Rule[] = [
 ];
 
 export async function saveSettings(_prev: SaveResult | null, formData: FormData): Promise<SaveResult> {
+    let photo: FieldError | undefined;
     try {
         await requireAuth();
         const inputIssue = manageScalarIssue(formData, "settings");
@@ -67,12 +71,52 @@ export async function saveSettings(_prev: SaveResult | null, formData: FormData)
 
         const opened = openedRevision(formData, "siteSettings");
         if (typeof opened !== "string") return opened;
-        return await saveManagedSingleton(client, "siteSettings", opened, values, undefined, () => {
+        const changes = new Map<string, File | null>();
+        for (const { key, label } of HOME_INTRO_SLOTS) {
+            const id = `homeIntroImage_${key}`;
+            const modes = formData.getAll(`homeIntroMode_${key}`);
+            const files = formData.getAll(id);
+            const mode = modes[0] ?? "keep";
+            photo = { id, label };
+            if (modes.length > 1 || files.length > 1 || typeof mode !== "string" || !["keep", "default", "new"].includes(mode)) {
+                return { ok: false, error: "사진 선택을 확인하지 못했어요. 사진을 다시 골라 주세요.", fields: [photo] };
+            }
+            if (mode === "new") {
+                if (!hasManageImageFile(files[0])) return { ok: false, error: "교체할 사진을 골라 주세요.", fields: [photo] };
+                changes.set(key, files[0] as File);
+            } else if (mode === "default") changes.set(key, null);
+        }
+        photo = undefined;
+        const sizeError = formPayloadError(formData);
+        if (sizeError) {
+            const fields = HOME_INTRO_SLOTS.filter(({ key }) => changes.get(key)).map(({ key, label }) => ({ id: `homeIntroImage_${key}`, label }));
+            return { ok: false, error: sizeError, fields };
+        }
+        // saveManagedSingleton이 문서 종류와 열었을 때의 버전을 확인한 뒤에만 업로드한다.
+        return await saveManagedSingleton(client, "siteSettings", opened, async (existing) => {
+            if (!changes.size) return values;
+            const original = existing?.homeIntroImages;
+            if (original != null && (typeof original !== "object" || Array.isArray(original))) {
+                throw new Error("소개 사진 원본을 읽지 못했어요. 관리자에게 확인을 요청해 주세요.");
+            }
+            const images: Record<string, unknown> = { _type: "homeIntroImages", ...original };
+            for (const { key, label } of HOME_INTRO_SLOTS) {
+                const file = changes.get(key);
+                if (file === undefined) continue;
+                if (file === null) delete images[key];
+                else {
+                    photo = { id: `homeIntroImage_${key}`, label };
+                    images[key] = await uploadImageIfPresent(client, file);
+                    photo = undefined;
+                }
+            }
+            return { ...values, homeIntroImages: images };
+        }, undefined, () => {
             updateTag("siteSettings");
             revalidatePath("/", "layout");
         });
     } catch (err) {
         reportError("saveSettings", err);
-        return managedSaveFailure(err);
+        return { ...managedSaveFailure(err), ...(photo ? { fields: [photo] } : {}) };
     }
 }

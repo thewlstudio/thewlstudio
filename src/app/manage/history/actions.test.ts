@@ -156,7 +156,7 @@ describe("이력 복원 후 공개·관리 캐시 연결", () => {
         { area: "works", type: "work", tagName: "work", id: "doc-1", paths: [["/works"], ["/manage/works"], ["/sitemap.xml"], ["/manage/works/doc-1"], ["/manage/history/works/doc-1"], ["/works/old%2540name"], ["/works/new%40name"]] },
         { area: "studio", type: "studioSpace", tagName: "studioSpace", id: "doc-1", paths: [["/studio"], ["/manage/studio"], ["/manage/studio/doc-1"], ["/manage/history/studio/doc-1"]] },
         { area: "studio-info", type: "studioInfo", tagName: "studioInfo", id: "studioInfo", paths: [["/studio"], ["/manage/studio/info"], ["/manage/history/studio-info/studioInfo"]] },
-        { area: "contact", type: "siteSettings", tagName: "siteSettings", id: "siteSettings", paths: [["/", "layout"], ["/manage/contact"], ["/manage/history/contact/siteSettings"]] },
+        { area: "contact", type: "siteSettings", tagName: "siteSettings", id: "siteSettings", paths: [["/", "layout"], ["/class"], ["/manage/instructors/curriculum"], ["/manage/contact"], ["/manage/history/contact/siteSettings"]] },
     ];
     it.each(areas)("$area는 필요한 모든 경로와 변경 전·후 slug를 갱신한다", async ({ area, type, tagName, id, paths }) => {
         const snapshot = { _id: id, _type: type, _rev: "old-rev", name: "과거", slug: { current: "old%40name" } };
@@ -232,4 +232,15 @@ describe.each(Object.entries(HISTORY_AREAS))("%s 복원 원본 식별·정밀도
         expect(patch.set).toHaveBeenCalledWith(expect.objectContaining({ customBody: source.customBody, trashed: true, order: 9 }));
         expect(source).toEqual(before); expect(patch.ifRevisionId).toHaveBeenCalledExactlyOnceWith(latest._rev);
     });
+});
+
+it("이력 복원 커밋 시간 초과는 원본을 보고하고 이미 반영됐을 가능성을 알린다", async () => {
+    const raw = Object.assign(new Error("Gateway Timeout"), { statusCode: 504 });
+    patch.commit.mockRejectedValueOnce(raw);
+    const result = await restoreRevision("crew", "crew-1", time, current._rev);
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("이미 반영됐을 수") });
+    expect(JSON.stringify(result)).toContain("응답 시간이 너무 길어졌어요");
+    expect(JSON.stringify(result)).not.toContain(raw.message);
+    expect(console.error).toHaveBeenCalledWith("[manage-patch:commit]", raw);
+    expect(tag).not.toHaveBeenCalled();
 });

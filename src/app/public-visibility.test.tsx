@@ -101,8 +101,11 @@ describe.each([
             const script = elements(node).find((child) => child.type === "script" && child.props.type === "application/ld+json");
             expect(JSON.parse(script!.props.dangerouslySetInnerHTML!.__html)).toMatchObject({ name: text });
         }
-        expect(read).toHaveBeenCalledTimes(2);
-        for (const [, queryParams, options] of read.mock.calls) {
+        const settings = read.mock.calls.filter(([, , opts]) => opts.next.tags.includes("siteSettings"));
+        expect(settings).toHaveLength(visible ? 1 : 0);
+        const details = read.mock.calls.filter(([, , opts]) => !opts.next.tags.includes("siteSettings"));
+        expect(details).toHaveLength(2);
+        for (const [, queryParams, options] of details) {
             expect(queryParams).toMatchObject({ slug: `${status}-entry`, includeHidden: mode === "preview" });
             expect(options).toMatchObject({ next: { revalidate: mode === "preview" ? 0 : 3600, tags: [type] } });
         }

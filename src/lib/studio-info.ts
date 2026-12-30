@@ -1,7 +1,7 @@
 import { DEFAULT_INFO } from "@/config/default-content";
 /**
  * /studio 페이지의 "공간 카드 외" 안내 내용: 서비스 가격, 장비, 멤버십, 이용 안내.
- * 값은 Sanity(studioInfo 싱글톤)에서 오고, 문서가 없거나 조회에 실패하면 FALLBACK_INFO를 쓴다.
+ * 값은 Sanity(studioInfo 싱글톤)에서 오고, 정상 응답에서 문서가 없으면 FALLBACK_INFO를 쓴다.
  * 개행("\n")은 화면의 줄바꿈(데스크톱에서만)으로 쓰인다.
  */
 export type StudioService = { title: string; price: string; priceUnit: string; points: string[] };
@@ -32,7 +32,7 @@ export type StudioInfoForManage = Omit<StudioInfo, "services" | "equipment" | "m
     memberships: (StudioMembership & { _key?: string })[];
 };
 
-/** 조회 실패·문서 없음일 때 쓰는 기본값. 값은 고객 고유 내용이라 src/config/default-content.ts에 있다. */
+/** 문서·필드가 없을 때 쓰는 기본값. 값은 고객 고유 내용이라 src/config/default-content.ts에 있다. */
 export const FALLBACK_INFO: StudioInfo = DEFAULT_INFO;
 
 type Raw = Record<string, unknown> | null | undefined;

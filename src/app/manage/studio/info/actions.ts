@@ -10,6 +10,7 @@ import { arrayKeyError, managedArrayKey } from "@/lib/manage-array-keys";
 import { studioInfoShapeError } from "@/lib/studio-content-shape";
 import { reportError } from "@/lib/error-reporting";
 import { assertStudioArrayFields, StudioArrayFieldsError } from "@/lib/studio-array-fields";
+import { stripWon } from "@/lib/price-text";
 import { manageScalarIssue } from "@/lib/manage-scalar-input";
 
 export type FieldError = { id: string; label: string };
@@ -71,7 +72,7 @@ export async function saveStudioInfo(_prev: SaveResult | null, formData: FormDat
             num: text(m.num),
             label: text(m.label),
             sub: text(m.sub),
-            price: text(m.price),
+            price: stripWon(text(m.price)),
         }));
         if (memberships.some((m) => !m.label || !m.price)) {
             return { ok: false, error: "멤버십의 이름과 금액을 입력해 주세요. (필요 없는 항목은 '지우기'를 눌러 주세요.)", fields: [{ id: "memberships", label: "멤버십" }] };

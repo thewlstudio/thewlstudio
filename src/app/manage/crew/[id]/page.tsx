@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { client } from "@/sanity/lib/client";
 import { isAuthenticated } from "@/lib/manage-auth";
+import { manageLoginHref } from "@/lib/manage-login-path";
 import { isWriteConfigured } from "@/sanity/lib/writeClient";
 import ManageNav from "../../ManageNav";
 import RestoreButton from "../../_components/RestoreButton";
@@ -39,7 +40,7 @@ type Raw = {
 };
 
 export default async function EditCrewPage({ params }: { params: Promise<{ id: string }> }) {
-    if (!(await isAuthenticated())) redirect("/manage/login");
+    if (!(await isAuthenticated())) redirect(manageLoginHref(`/manage/crew/${(await params).id}`));
 
     const { id } = await params;
     const documentId = decodeURIComponent(id);

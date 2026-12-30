@@ -12,6 +12,7 @@ import { urlFor } from "@/sanity/lib/image";
 import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { usePublicDialog } from "@/hooks/usePublicDialog";
 import { externalHttpUrl } from "@/lib/content-urls";
+import { DEFAULT_CLASS_CURRICULUM, type ClassCurriculum } from "@/lib/class-curriculum";
 
 const emptySubscribe = () => () => {};
 
@@ -42,7 +43,7 @@ export type Instructor = {
     portfolioBtn?: string;
 };
 
-export default function ClassClient({ initialInstructors }: { initialInstructors: Instructor[] }) {
+export default function ClassClient({ initialInstructors, curriculum = DEFAULT_CLASS_CURRICULUM }: { initialInstructors: Instructor[]; curriculum?: ClassCurriculum }) {
     const { transitionFor } = usePublicMotion();
     const { naverReservationUrl } = useSiteSettings();
     const [selectedInstructor, setSelectedInstructor] = useState<Instructor | null>(null);
@@ -132,24 +133,18 @@ export default function ClassClient({ initialInstructors }: { initialInstructors
                                 1:1 Private Class
                             </h3>
                             <ul className="text-neutral-800 space-y-5 font-semibold text-sm md:text-base pl-5 border-l border-black/10">
-                                <li>작사, 작곡, 편곡</li>
-                                <li>통기타, 일렉기타</li>
-                                <li>클래식 피아노 & 실용음악 피아노</li>
-                                <li>플룻</li>
-                                <li>로직 프로그램</li>
+                                {curriculum.privateItems.map((item, i) => <li key={i}>{item}</li>)}
                             </ul>
                         </div>
 
                         {/* Group Classes */}
                         <div className="md:pl-16">
                             <h3 className="inline-flex items-center text-black font-bold mb-6 tracking-[0.2em] text-base uppercase">
-                                Group Class
-                                <span className="font-sans text-neutral-500 normal-case tracking-normal ml-3 font-medium text-xs">(2-5인)</span>
+                                {curriculum.groupTitle}
+                                <span className="font-sans text-neutral-500 normal-case tracking-normal ml-3 font-medium text-xs">({curriculum.groupNote})</span>
                             </h3>
                             <ul className="text-neutral-800 space-y-5 font-semibold text-sm md:text-base pl-5 border-l border-black/10">
-                                <li>통기타 기초 단체수업</li>
-                                <li>싱어송라이터 & 단체수업</li>
-                                <li>보컬 수업 & 단체수업</li>
+                                {curriculum.groupItems.map((item, i) => <li key={i}>{item}</li>)}
                             </ul>
                         </div>
                     </div>

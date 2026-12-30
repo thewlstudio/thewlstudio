@@ -8,7 +8,7 @@ import { FALLBACK_SETTINGS } from "@/lib/site-settings";
 import type { WorkDetail } from "@/types/sanity";
 
 const { getSettings, fetchDetail } = vi.hoisted(() => ({ getSettings: vi.fn(), fetchDetail: vi.fn() }));
-vi.mock("@/lib/site-settings-server", () => ({ getSiteSettings: getSettings }));
+vi.mock("@/lib/site-settings-server", () => ({ getSiteSettings: getSettings, requireSiteSettings: async () => ({}) }));
 vi.mock("@/sanity/lib/client", () => ({ sanityFetch: fetchDetail, client: { fetch: vi.fn() } }));
 vi.mock("./works/[slug]/WorkDetailClient", () => ({ default: () => null }));
 vi.mock("./crew/[slug]/CrewDetailClient", () => ({ default: () => null }));

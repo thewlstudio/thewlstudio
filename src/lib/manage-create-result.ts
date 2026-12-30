@@ -1,4 +1,6 @@
 import "server-only";
+import { reportError } from "./error-reporting";
+import { serviceMessage, serviceStatus } from "./manage-service-error";
 import type { getWriteClient } from "@/sanity/lib/writeClient";
 import { isManagedDocumentId } from "./manage-document-id";
 
@@ -10,8 +12,9 @@ export async function createManagedDocument(client: ReturnType<typeof getWriteCl
     let result: unknown;
     try { result = await client.create(fields); }
     catch (error) {
-        if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 409) throw Object.assign(new Error("문서 생성 충돌"), { statusCode: 409 });
-        throw unknownResult();
+        reportError("manage-create:commit", error);
+        if (serviceStatus(error) === 409) throw Object.assign(new Error("문서 생성 충돌"), { statusCode: 409 });
+        throw new Error(serviceMessage(error, UNKNOWN_CREATE_RESULT) ?? UNKNOWN_CREATE_RESULT);
     }
     if (!result || typeof result !== "object" || Array.isArray(result)) throw unknownResult();
     const row = result as Record<string, unknown>;
