@@ -11,6 +11,7 @@ import ManagedList, { DragHandle } from "../_components/ManagedList";
 import RestoreButton from "../_components/RestoreButton";
 import { moveCrewOrder, restoreCrew, reorderCrew } from "./actions";
 import { listReadIssue } from "@/lib/manage-list-read";
+import { publicDetailPath } from "@/lib/public-routes";
 import { manageThumbnail } from "@/lib/manage-thumbnail";
 import ListReadFailure from "../_components/ListReadFailure";
 import { formatUpdated, formatAbsolute } from "@/lib/format-updated";
@@ -19,9 +20,9 @@ import EmptyState from "../_components/EmptyState";
 export const metadata = { title: "크루 관리" };
 export const dynamic = "force-dynamic";
 
-type Row = { _id: string; _updatedAt?: string; name?: string; koName?: string; role?: string; image?: unknown; isActive?: boolean };
+type Row = { _id: string; _updatedAt?: string; name?: string; koName?: string; role?: string; image?: unknown; isActive?: boolean; slug?: unknown };
 
-const listQuery = `*[_type == "crew" && !(trashed == true)] | order(${CONTENT_ORDER}) { _id, _type, _updatedAt, name, koName, role, image, isActive, trashed, order }`;
+const listQuery = `*[_type == "crew" && !(trashed == true)] | order(${CONTENT_ORDER}) { _id, _type, "slug": slug.current, _updatedAt, name, koName, role, image, isActive, trashed, order }`;
 const trashedQuery = `*[_type == "crew" && trashed == true] | order(_updatedAt desc) { _id, _type, _updatedAt, name, koName, role, image, isActive, trashed, order }`;
 
 export default async function CrewListPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -96,6 +97,10 @@ export default async function CrewListPage({ searchParams }: { searchParams: Pro
                 statusFilter
                 items={members.map((m, index) => {
                     const hidden = m.isActive === false;
+                    const label = m.koName ?? m.name ?? "(이름 없음)";
+                    const publicPath = !isTrashView && (m.isActive == null || m.isActive === true)
+                        ? publicDetailPath("crew", m.slug)
+                        : null;
                     const thumbnail = manageThumbnail(m.image);
                     return {
                         id: m._id,
@@ -115,13 +120,24 @@ export default async function CrewListPage({ searchParams }: { searchParams: Pro
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
-                                            <p className="font-bold text-base truncate">{m.koName ?? m.name ?? "(이름 없음)"}</p>
+                                            <p className="font-bold text-base truncate">{label}</p>
                                             {hidden && !isTrashView && <span className="shrink-0 text-xs font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
                                         </div>
                                         <p className="text-sm text-neutral-500 truncate">{m.role}{formatUpdated(m._updatedAt) && (<> · <time dateTime={m._updatedAt} title={formatAbsolute(m._updatedAt as string)}>{formatUpdated(m._updatedAt)}</time></>)}</p>
                                     </div>
                                     {!isTrashView && <span aria-hidden="true" className="text-neutral-400 text-xl shrink-0">›</span>}
                                 </Link>
+                                {publicPath && (
+                                    <a
+                                        href={publicPath}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${label} 홈페이지에서 보기 (새 탭)`}
+                                        className="hidden md:inline-flex min-h-11 shrink-0 items-center self-center mr-4 rounded-sm text-sm font-semibold text-neutral-500 underline underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                                    >
+                                        홈페이지에서 보기 ↗
+                                    </a>
+                                )}
                                 {isTrashView && writeReady && (
                                     <div className="flex items-center pr-3">
                                         <RestoreButton documentId={m._id} restore={restoreCrew} />

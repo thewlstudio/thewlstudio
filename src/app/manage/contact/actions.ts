@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { openedRevision } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { getWriteClient } from "@/sanity/lib/writeClient";
 import { labelsEulReul } from "@/lib/josa";
@@ -11,7 +12,7 @@ import { reportError } from "@/lib/error-reporting";
 import { manageScalarIssue } from "@/lib/manage-scalar-input";
 
 export type FieldError = { id: string; label: string };
-export type SaveResult = { ok: true } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
+export type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
 
 type Rule = { id: string; label: string; kind: "text" | "phone"; max: number } | { id: SiteSettingsLinkKey; label: string; kind: "url"; max: number };
 
@@ -64,11 +65,12 @@ export async function saveSettings(_prev: SaveResult | null, formData: FormData)
             }
         }
 
-        await saveManagedSingleton(client, "siteSettings", values, undefined, () => {
+        const opened = openedRevision(formData, "siteSettings");
+        if (typeof opened !== "string") return opened;
+        return await saveManagedSingleton(client, "siteSettings", opened, values, undefined, () => {
             updateTag("siteSettings");
             revalidatePath("/", "layout");
         });
-        return { ok: true };
     } catch (err) {
         reportError("saveSettings", err);
         return managedSaveFailure(err);

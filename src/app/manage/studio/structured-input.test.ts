@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 function form(jsonName: string, value: string | undefined): FormData {
-    const data = new FormData(); data.set("documentId", "room"); data.set("name", "ROOM A");
+    const data = new FormData(); data.set("_rev", "v1"); data.set("documentId", "room"); data.set("name", "ROOM A");
     if (value !== undefined) data.set(jsonName, value);
     data.set("spaceImage_new-photo", pngFile("photo.png"));
     return data;
@@ -93,19 +93,19 @@ describe.each(sourceGroups)("$field 원본 확장 정보", ({ field, json, actio
     });
     it("유효한 원본 키가 제출 목록에서 빠진 명시적 삭제는 허용한다", async () => {
         const input = setup(); (db.doc[field] as Raw[])[0].custom = "원본"; input[field] = [];
-        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true });
+        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc[field]).toEqual([]);
     });
     it("클라이언트가 보낸 확장 필드를 원본으로 간주하거나 저장하지 않는다", async () => {
         const input = setup(); (input[field] as Raw[])[0].custom = { fake: true };
         db.doc.topLevelCustom = { keep: true };
-        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true });
+        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true, updatedFrom: "v1" });
         expect((db.doc[field] as Raw[])[0]).not.toHaveProperty("custom");
         expect(db.doc.topLevelCustom).toEqual({ keep: true });
     });
     it("new-로 시작하는 원본 키도 유지한다", async () => {
         const input = setup(); (input[field] as Raw[])[0]._key = "new-original"; (db.doc[field] as Raw[])[0]._key = "new-original";
-        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true });
+        expect(await action(null, form(json, JSON.stringify(input)))).toEqual({ ok: true, updatedFrom: "v1" });
         expect((db.doc[field] as Raw[])[0]._key).toBe("new-original");
     });
 });
@@ -116,7 +116,7 @@ it("가격 칸 비우기를 원본 확장 필드 삭제로 해석하지 않는�
 });
 it("안내 원본을 한 번만 읽고 검사한 revision으로 패치한다", async () => {
     db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1", ...studioInfoPayload() };
-    expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(studioInfoPayload())))).toEqual({ ok: true });
+    expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(studioInfoPayload())))).toEqual({ ok: true, updatedFrom: "v1" });
     expect(client.getDocument).toHaveBeenCalledExactlyOnceWith("studioInfo");
     expect(patch.ifRevisionId).toHaveBeenCalledExactlyOnceWith("v1");
 });
@@ -195,7 +195,7 @@ describe("Studio 안내 JSON 구조", () => {
 
 describe("명시적인 비우기와 정상 스냅샷", () => {
     it("공간 수정에서 네 개의 명시적인 빈 배열은 목록 삭제 의도로 처리한다", async () => {
-        expect(await saveSpace(null, form("listsJson", JSON.stringify(studioSpacePayload())))).toEqual({ ok: true });
+        expect(await saveSpace(null, form("listsJson", JSON.stringify(studioSpacePayload())))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc).toMatchObject({ prices: [], features: [], images: [], _rev: "v2" });
         expect(db.doc).not.toHaveProperty("notes");
         expect(client.assets.upload).not.toHaveBeenCalled();
@@ -211,13 +211,13 @@ describe("명시적인 비우기와 정상 스냅샷", () => {
         const payload = studioInfoPayload();
         for (const field of Object.keys(payload)) payload[field] = Array.isArray(payload[field]) ? [] : "";
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1", ...studioInfoPayload() };
-        expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(payload)))).toEqual({ ok: true });
+        expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(payload)))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).toEqual(payload);
     });
     it("안내 문구 하나를 명시적으로 비우면서 다른 문구는 유지할 수 있다", async () => {
         const payload = studioInfoPayload({ membershipNote: "" });
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1", ...studioInfoPayload() };
-        expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(payload)))).toEqual({ ok: true });
+        expect(await saveStudioInfo(null, form("dataJson", JSON.stringify(payload)))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields.membershipNote).toBe(""); expect(db.fields.parkingDetail).toBe(payload.parkingDetail);
     });
     it.each(["save", "create", "info"] as const)("%s는 JSON 파일을 문자열로 강제 변환하지 않는다", async (area) => {

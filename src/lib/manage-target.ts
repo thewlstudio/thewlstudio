@@ -2,7 +2,8 @@ import "server-only";
 import type { getWriteClient } from "@/sanity/lib/writeClient";
 import { isManagedDocumentId } from "./manage-document-id";
 import { createManagedDocument } from "./manage-create-result";
-import { commitManagedPatch, ManagedRefreshError, refreshManagedChange } from "./manage-patch-result";
+import { commitRevisionPatch, revisionConflict } from "./manage-revision";
+import { ManagedRefreshError, refreshManagedChange } from "./manage-patch-result";
 import { reportError } from "./error-reporting";
 
 type Client = ReturnType<typeof getWriteClient>;
@@ -40,7 +41,14 @@ export function managedSlug(doc: Record<string, unknown>): string | undefined {
 }
 
 /** 고정 ID의 종류가 다르면 거부하고, 최초 생성이 겹쳐도 덮어쓰지 않는다. */
-export async function saveManagedSingleton(client: Client, type: "siteSettings" | "studioInfo", fields: Record<string, unknown>, validateExisting?: (existing: Doc) => void, onConfirmed?: () => void): Promise<void> {
+export async function saveManagedSingleton(
+    client: Client,
+    type: "siteSettings" | "studioInfo",
+    opened: string,
+    fields: Record<string, unknown>,
+    validateExisting?: (existing: Doc) => void,
+    onConfirmed?: () => void,
+) {
     let existing: unknown;
     try { existing = await client.getDocument(type); }
     catch (error) {
@@ -49,16 +57,18 @@ export async function saveManagedSingleton(client: Client, type: "siteSettings" 
     }
     // getDocument의 문서 없음 반환값은 undefined다. GROQ의 null 계약과 혼동하지 않는다.
     if (existing === undefined) {
+        if (opened !== "") return revisionConflict;
         await createManagedDocument(client, { ...fields, _id: type, _type: type });
         refreshManagedChange(onConfirmed);
-        return;
+        return { ok: true as const, updatedFrom: "" };
     }
     if (!isManagedDocument(existing, type, type)) {
         throw new Error("설정용 문서의 종류를 확인하지 못했어요. 개발자에게 알려 주세요.");
     }
     // 검증한 바로 그 스냅샷의 revision으로만 저장한다. 검사 후 재조회로 보호를 우회하지 않는다.
+    if (existing._rev !== opened) return revisionConflict;
     validateExisting?.(existing);
-    await commitManagedPatch(() => client.patch(type).ifRevisionId(existing._rev).set(fields).commit(), type, type, onConfirmed);
+    return commitRevisionPatch(() => client.patch(type).ifRevisionId(existing._rev).set(fields).commit(), existing, onConfirmed);
 }
 
 /** 폼에 전달할 저장 결과. 문구가 아니라 확인된 저장 후 갱신 오류의 종류로 구분한다. */

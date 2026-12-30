@@ -77,15 +77,15 @@ describe.each(areas)("$type 기본 입력", ({ type, save, create, fields, optio
         });
     }
     it("수정에서 공개 상태가 생략되면 숨긴 원본을 공개하지 않는다", async () => {
-        const data = form(type); data.delete("isActive"); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true });
+        const data = form(type); data.delete("isActive"); expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).not.toHaveProperty("isActive"); expect(db.doc.isActive).toBe(false);
     });
     it.each(optional)("수정에서 선택 %s가 생략되면 원본을 유지한다", async (field) => {
-        const before = db.doc[field]; const data = form(type); data.delete(field); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true });
+        const before = db.doc[field]; const data = form(type); data.delete(field); expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).not.toHaveProperty(field); expect(db.unset).not.toContain(field); expect(db.doc[field]).toEqual(before);
     });
     it.each(["true", "false"])("공개 상태 %s의 명시적 변경은 유지한다", async (value) => {
-        const data = form(type); data.set("isActive", value); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc.isActive).toBe(value === "true");
+        const data = form(type); data.set("isActive", value); expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc.isActive).toBe(value === "true");
     });
     it("생성에서 공개 상태 생략은 기존의 공개 기본값을 사용한다", async () => {
         const data = form(type); data.delete("isActive"); await create(null, data); expect(db.fields.isActive).toBe(true);
@@ -112,7 +112,7 @@ it.each([saveInstructor, createInstructor])("새로운 미지원 사진 위치�
 });
 it("이미 존재하는 예전 사진 위치를 그대로 유지하는 저장은 허용한다", async () => {
     db.doc.imagePosition = "legacy-position"; const data = form("instructor"); data.set("imagePosition", "legacy-position");
-    expect(await saveInstructor(null, data)).toEqual({ ok: true }); expect(db.doc.imagePosition).toBe("legacy-position");
+    expect(await saveInstructor(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc.imagePosition).toBe("legacy-position");
 });
 it.each([
     { type: "instructor", save: saveInstructor, fields: ["portfolioUrl", "portfolioText"] },
@@ -120,7 +120,7 @@ it.each([
     { type: "studioSpace", save: saveSpace, fields: ["subtitle", "description"] },
 ])("$type 선택 텍스트를 명시적으로 비우면 원본 필드를 지운다", async ({ type, save, fields }) => {
     db.doc._type = type; const data = form(type); for (const field of fields) data.set(field, "");
-    expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); for (const field of fields) expect(db.doc).not.toHaveProperty(field);
+    expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); for (const field of fields) expect(db.doc).not.toHaveProperty(field);
 });
 it.each([...areas.map(({ type, save }) => ({ type, save })), { type: "siteSettings", save: saveSettings }, { type: "studioInfo", save: saveStudioInfo }])("$type 입력 검증보다 인증을 먼저 한다", async ({ type, save }) => {
     auth.mockRejectedValue(new Error("로그인이 필요해요")); const data = form(type); data.append("isActive", "bad");

@@ -9,7 +9,7 @@ import { useManagedFormAction, type ManagedFormSession } from "../_components/us
 import SaveStatus from "../_components/SaveStatus";
 import { mapEmbedUrl, type SiteSettings } from "@/lib/site-settings";
 
-function ContactFormInner({ data, onDiscard, session }: { data: SiteSettings; onDiscard: () => void; session: ManagedFormSession }) {
+function ContactFormInner({ data, revision, onDiscard, session }: { data: SiteSettings; revision?: string; onDiscard: () => void; session: ManagedFormSession }) {
     const { state, formAction, isPending } = session;
     const [mapQuery, setMapQuery] = useState(data.mapQuery);
     const [shownQuery, setShownQuery] = useState(data.mapQuery);
@@ -19,6 +19,8 @@ function ContactFormInner({ data, onDiscard, session }: { data: SiteSettings; on
         <FieldErrorsProvider value={clientErrors}>
         <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
+            {/* 설정 문서가 아직 없으면 빈 값을 보내고, 서버가 최초 생성만 허용한다 */}
+            <input type="hidden" name="_rev" value={revision ?? ""} />
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 
             <Section tour="contact-loc" step={1} title="위치·연락처" help="Contact 페이지에 나와요. 전화번호를 누르면 방문자 휴대폰에서 **바로 전화**가 걸려요." hint="Contact 페이지에 나오는 정보예요. 모든 칸을 채워 주세요.">
@@ -117,5 +119,5 @@ function ContactFormInner({ data, onDiscard, session }: { data: SiteSettings; on
 /** "변경 버리기"를 누르면 key를 바꿔 폼 전체를 최신 data로 다시 마운트한다 */
 export default function ContactForm({ data, revision }: { data: SiteSettings; revision?: string }) {
     const session = useManagedFormAction(saveSettings, revision);
-    return <ContactFormInner key={session.formKey} data={data} onDiscard={session.onDiscard} session={session} />;
+    return <ContactFormInner key={session.formKey} data={data} revision={revision} onDiscard={session.onDiscard} session={session} />;
 }

@@ -141,7 +141,7 @@ export function useGuardedForm(state: FormState, formAction: (data: FormData) =>
     const summaryRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (state && !state.ok && state.fields && state.fields.length > 0) {
-            for (const f of state.fields) openFolds(document.getElementById(f.id));
+            for (const f of state.fields) openFolds(document.getElementById(f.id), false);
             summaryRef.current?.focus();
             summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         }

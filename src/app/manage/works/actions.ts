@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { commitRevisionPatch, openedRevision, revisionConflict } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { uploadImageIfPresent, validateManageUploadForm } from "@/lib/manage-upload";
 import { sanitizeBlocks } from "@/lib/work-blocks-server";
@@ -87,16 +88,10 @@ export async function saveWork(_prev: SaveResult | null, formData: FormData): Pr
 
         const parsed = parseBasic(formData);
         if ("error" in parsed) return { ok: false, error: parsed.error, fields: parsed.fields };
-        const revisions = formData.getAll("_rev");
-        const opened = revisions[0];
-        if (revisions.length !== 1 || typeof opened !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(opened)) {
-            return { ok: false, error: "작품을 열었을 때의 버전을 확인하지 못했어요. 입력한 내용을 따로 보관한 뒤 새로고침해 주세요." };
-        }
+        const opened = openedRevision(formData, "work");
+        if (typeof opened !== "string") return opened;
         const current = await requireManagedDocument(client, documentId, "work");
-        if (opened !== current._rev) {
-            return { ok: false, error: "다른 창에서 먼저 수정되었어요. 입력한 내용을 따로 보관한 뒤 새로고침해 최신 내용을 확인해 주세요." };
-        }
-
+        if (opened !== current._rev) return revisionConflict;
         const patch: Record<string, unknown> = { ...parsed.fields };
         if (!formData.has("isActive")) delete patch.isActive;
         const unset: string[] = [];
@@ -134,14 +129,7 @@ export async function saveWork(_prev: SaveResult | null, formData: FormData): Pr
         // 이 화면이 다루지 않는 필드는 patch에 넣지 않아 그대로 보존된다
         let p = client.patch(documentId).ifRevisionId(current._rev).set(patch);
         if (unset.length > 0) p = p.unset(unset);
-        // 변경이 없으면 같은 버전으로 응답할 수 있다. 실제 변경 때만 이전 화면의 재사용을 막는다.
-        let changed = false;
-        await commitManagedPatch(async () => {
-            const saved = await p.commit();
-            changed = saved?._rev !== opened;
-            return saved;
-        }, documentId, "work", () => refresh(managedSlug(current)));
-        return changed ? { ok: true, updatedFrom: opened } : { ok: true };
+        return await commitRevisionPatch(() => p.commit(), current, () => refresh(managedSlug(current)));
     } catch (err) {
         reportError("saveWork", err);
         return managedSaveFailure(err);

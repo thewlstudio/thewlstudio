@@ -248,6 +248,7 @@ describe("공개 링크와 같은 규칙으로 저장 주소를 검증한다", (
         db.doc = { _id: "target", _type: type, _rev: "v1", slug: { current: "target" } };
         for (const url of ["javascript:alert(1)", "https://user:pass@example.com", "https://example.com/\npath"]) {
             const data = form(type);
+            data.set("_rev", "v1");
             data.set(field, url);
             if (type === "crew") data.set("linkCount", "1");
             const result = await save(null, data);
@@ -293,8 +294,8 @@ describe("연락처 저장과 공개 조회의 정책 일치", () => {
         { field: "phone", value: "+82 (0)2-1234-5678" },
     ])("$field의 승인된 값을 저장한 뒤에도 같은 공개 값으로 사용한다", async ({ field, value }) => {
         db.doc = { _id: "siteSettings", _type: "siteSettings", _rev: "v1" };
-        const data = form("siteSettings"); data.set(field, value);
-        expect(await saveSettings(null, data)).toEqual({ ok: true });
+        const data = form("siteSettings"); data.set("_rev", "v1"); data.set(field, value);
+        expect(await saveSettings(null, data)).toEqual({ ok: true, updatedFrom: "v1" });
         const saved = patch.set.mock.calls[0][0];
         expect(saved[field]).toBe(value);
         expect(mergeSettings(saved)[field as keyof typeof FALLBACK_SETTINGS]).toBe(value);
@@ -336,10 +337,79 @@ describe.each(mutations)("$name의 대상 검증", ({ type, run }) => {
     });
 });
 
+const conflictText = "다른 창에서 먼저 수정되었어요. 입력한 내용을 따로 보관한 뒤 새로고침해 최신 내용을 확인해 주세요.";
+const singletons = [
+    { type: "siteSettings", save: saveSettings }, { type: "studioInfo", save: saveStudioInfo },
+];
+
+describe.each([...areas, ...singletons])("$type 편집 버전", ({ type, save }) => {
+    const fixed = singletons.some((item) => item.type === type);
+    const id = fixed ? type : "target";
+    const noWrites = () => {
+        expect(client.assets.upload).not.toHaveBeenCalled();
+        expect(client.patch).not.toHaveBeenCalled();
+        expect(client.create).not.toHaveBeenCalled();
+        expectNoRefresh();
+    };
+    beforeEach(() => { db.doc = { _id: id, _type: type, _rev: "rev-1", images: [] }; });
+
+    it.each([
+        { reason: "누락", values: [] },
+        { reason: "중복", values: ["rev-1", "rev-1"] },
+        { reason: "파일", values: [new File(["rev-1"], "version.txt")] },
+        { reason: "공백", values: [" rev-1"] },
+        { reason: "경로 문자", values: ["rev/1"] },
+        { reason: "길이 초과", values: ["x".repeat(129)] },
+        ...(fixed ? [{ reason: "빈 값 중복", values: ["", ""] }] : [{ reason: "빈 값", values: [""] }]),
+    ])("$reason 입력은 조회·업로드 전에 중단한다", async ({ values }) => {
+        const data = form(type);
+        data.delete("_rev");
+        for (const value of values) data.append("_rev", value);
+        expect(await save(null, data)).toMatchObject({ ok: false, error: expect.stringContaining("버전을 확인하지 못했어요") });
+        expect(client.getDocument).not.toHaveBeenCalled();
+        noWrites();
+    });
+    it("버전도 누락된 경우 기존 기본 입력 오류와 대상 칸을 먼저 알린다", async () => {
+        const data = form(type);
+        data.delete("_rev");
+        const field = new Map([
+            ["siteSettings", "phone"], ["studioInfo", "dataJson"], ["work", "title"], ["instructor", "instructorName"],
+        ]).get(type) ?? "name";
+        data.delete(field);
+        expect(await save(null, data)).toMatchObject({ ok: false, fields: [{ id: field === "dataJson" ? "services" : field }] });
+        expect(client.getDocument).not.toHaveBeenCalled();
+        noWrites();
+    });
+    it("이전 버전은 사진 업로드와 쓰기를 하지 않고 같은 충돌 문구를 반환한다", async () => {
+        const data = form(type);
+        data.set("_rev", "previous");
+        expect(await save(null, data)).toEqual({ ok: false, error: conflictText });
+        expect(client.getDocument).toHaveBeenCalledExactlyOnceWith(id);
+        noWrites();
+    });
+    it("허용 길이의 마지막 문자까지 같은 버전으로만 저장한다", async () => {
+        const revision = "Ab_9-".padEnd(128, "x");
+        db.doc!._rev = revision;
+        const data = form(type);
+        data.set("_rev", revision);
+        expect(await save(null, data)).toEqual({ ok: true, updatedFrom: revision });
+        expect(patch.ifRevisionId).toHaveBeenCalledExactlyOnceWith(revision);
+        expect(client.getDocument).toHaveBeenCalledExactlyOnceWith(id);
+    });
+    if (fixed) it.each(["생성", "삭제"])("편집 도중 다른 창의 %s를 덮어쓰지 않는다", async (operation) => {
+        const data = form(type);
+        if (operation === "생성") data.set("_rev", "");
+        else db.doc = undefined;
+        expect(await save(null, data)).toEqual({ ok: false, error: conflictText });
+        expect(client.getDocument).toHaveBeenCalledExactlyOnceWith(type);
+        noWrites();
+    });
+});
+
 describe.each(areas)("$name의 정상 변경", (area) => {
     it("유효한 대상은 확인한 revision으로 저장한다", async () => {
         db.doc = { _id: "target", _type: area.type, _rev: "rev-1", slug: { current: "slug" }, images: [] };
-        expect(await area.save(null, form(area.type))).toEqual(area.type === "work" ? { ok: true, updatedFrom: "rev-1" } : { ok: true });
+        expect(await area.save(null, form(area.type))).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(patch.ifRevisionId).toHaveBeenCalledWith("rev-1");
         expect(patch.commit).toHaveBeenCalledTimes(1);
     });
@@ -364,9 +434,7 @@ describe.each(areas)("$name의 정상 변경", (area) => {
     });
 });
 
-describe.each([
-    { type: "siteSettings", save: saveSettings }, { type: "studioInfo", save: saveStudioInfo },
-])("고정 문서 $type", ({ type, save }) => {
+describe.each(singletons)("고정 문서 $type", ({ type, save }) => {
     it("같은 고정 ID가 다른 문서 종류에 쓰이고 있으면 덮어쓰지 않는다", async () => {
         db.doc = { _id: type, _type: "work", _rev: "rev-1" };
         expect((await save(null, form(type))).ok).toBe(false);
@@ -376,14 +444,15 @@ describe.each([
     });
     it("문서가 없을 때만 고정 ID로 새로 만든다", async () => {
         db.doc = undefined;
-        expect(await save(null, form(type))).toEqual({ ok: true });
+        const data = form(type); data.set("_rev", "");
+        expect(await save(null, data)).toEqual({ ok: true, updatedFrom: "" });
         expect(client.create).toHaveBeenCalledWith(expect.objectContaining({ _id: type, _type: type }));
         expect(patch.commit).not.toHaveBeenCalled();
         expectRefresh(type);
     });
     it("기존 설정 문서는 종류·revision을 확인한 뒤 필요한 필드만 바꾼다", async () => {
         db.doc = { _id: type, _type: type, _rev: "rev-1", extraField: "유지" };
-        expect(await save(null, form(type))).toEqual({ ok: true });
+        expect(await save(null, form(type))).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(patch.ifRevisionId).toHaveBeenCalledWith("rev-1");
         expect(client.create).not.toHaveBeenCalled();
         expectRefresh(type);
@@ -391,7 +460,8 @@ describe.each([
     it("처음 생성하는 사이 같은 ID가 생기면 덮어쓰지 않는다", async () => {
         db.doc = undefined;
         client.create.mockRejectedValue({ statusCode: 409 });
-        expect(await save(null, form(type))).toMatchObject({ ok: false, error: expect.stringContaining("내용이 바뀌었어요") });
+        const data = form(type); data.set("_rev", "");
+        expect(await save(null, data)).toMatchObject({ ok: false, error: expect.stringContaining("내용이 바뀌었어요") });
         expect(client.patch).not.toHaveBeenCalled();
         expectNoRefresh();
     });

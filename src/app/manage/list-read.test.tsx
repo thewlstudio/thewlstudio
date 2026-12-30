@@ -47,6 +47,33 @@ describe.each(cases)("$type 목록 원본 읽기", ({ type, path, page, title, f
         expect(output).toMatch(/<a [^>]*href="\/manage"[^>]*>← 관리 허브<\/a>/);
         expect(output).toContain("data-managed-list"); expect(output).not.toContain('role="alert"');
     });
+    if (type === "work" || type === "crew") {
+        it.each([true, undefined, null])("공개 상태 %s의 링크는 편집 링크 옆에서 데스크톱 새 탭으로 연다", async (isActive) => {
+            const slug = "첫 곡%#";
+            const label = title.repeat(20);
+            rows = [{ ...row(), [text]: label, slug, isActive }];
+            const output = await html();
+            expect(fetch.mock.calls[0][0]).toContain('"slug": slug.current');
+            expect(output).toContain(`truncate">${label}</p>`);
+            const link = output.match(/<\/a><a ([^>]+)>홈페이지에서 보기 ↗<\/a>/)?.[1];
+            expect(link).toContain(`href="/${path}/${encodeURIComponent(slug)}"`);
+            expect(link).toContain('target="_blank"');
+            expect(link).toContain('rel="noopener noreferrer"');
+            expect(link).toContain(`aria-label="${label} 홈페이지에서 보기 (새 탭)"`);
+            expect(link).toContain("hidden md:inline-flex min-h-11 shrink-0");
+            expect(output.match(/홈페이지에서 보기 ↗/g)).toHaveLength(1);
+        });
+        it.each([
+            { slug: "valid", hidden: true, trash: false },
+            { slug: "valid", hidden: false, trash: true },
+            ...[undefined, null, "", "../wrong", "a/b", {}, " malformed "].map((slug) => ({ slug, hidden: false, trash: false })),
+        ])("숨김·휴지통·유효하지 않은 주소는 공개 링크만 생략한다 %#", async ({ slug, hidden, trash }) => {
+            rows = [{ ...row(trash), slug, isActive: !hidden }];
+            const output = await html(trash);
+            expect(output).toContain(`/manage/${path}/document`);
+            expect(output).not.toContain("홈페이지에서 보기");
+        });
+    }
     it("숨김이면 사진만 흐리게 하고 작은 글씨의 하한과 이력 안내를 지킨다", async () => {
         const photo = { _type: "image", asset: { _ref: "image-abcdef-300x400-jpg" } };
         rows = [{ ...row(), isActive: false, [image]: photo }];

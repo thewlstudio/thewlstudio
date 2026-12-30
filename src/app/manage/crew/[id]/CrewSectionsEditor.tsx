@@ -285,7 +285,7 @@ export default function CrewSectionsEditor({ initial, onDirty, failedState }: { 
             )}
 
             <p className="text-sm text-neutral-500 leading-relaxed">
-                내용이 비어 있는 섹션·항목은 저장할 때 자동으로 빠져요. 같은 크루를 /admin에서 동시에 고치고 있으면 저장 시 섹션이 덮어써질 수 있으니 한 곳에서만 편집해 주세요.
+                내용이 비어 있는 섹션·항목은 저장할 때 자동으로 빠져요. 다른 창에서 먼저 저장했다면 덮어쓰지 않고 알려 드려요.
             </p>
         </div>
     );

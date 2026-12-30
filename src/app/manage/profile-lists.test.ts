@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ redirect: navigate }));
 const image = () => pngFile("photo.png");
 function form(values: Record<string, string> = {}): FormData {
     const data = new FormData();
-    for (const [name, value] of Object.entries({ documentId: "document", name: "CREW", koName: "크루", role: "역할", slug: "crew", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", ...values })) data.set(name, value);
+    for (const [name, value] of Object.entries({ _rev: "v1", documentId: "document", name: "CREW", koName: "크루", role: "역할", slug: "crew", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", ...values })) data.set(name, value);
     return data;
 }
 const row = (_key = "saved") => ({ _key, url: "https://example.com", iconImage: { _type: "image", asset: { _type: "reference", _ref: "image-original" }, crop: { top: 0.1 }, custom: "아이콘 원본" } });
@@ -58,7 +58,7 @@ describe("Crew 링크 원본 보존", () => {
     });
     it("유효한 원본 키를 제출 목록에서 제거한 삭제는 허용한다", async () => {
         (db.doc.links as Raw[])[0].custom = "원본";
-        expect(await saveCrew(null, form({ linkCount: "0" }))).toEqual({ ok: true }); expect(db.doc.links).toEqual([]);
+        expect(await saveCrew(null, form({ linkCount: "0" }))).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc.links).toEqual([]);
     });
     it("키 없는 추가 원본 정보는 삭제로 추측하지 않는다", async () => {
         db.doc.links = [{ url: "https://example.com", custom: "원본" }];
@@ -66,16 +66,16 @@ describe("Crew 링크 원본 보존", () => {
     });
     it("링크 입력이 전부 생략되면 목록을 패치하지 않는다", async () => {
         (db.doc.links as Raw[])[0].custom = "원본"; const before = structuredClone(db.doc.links);
-        expect(await saveCrew(null, form())).toEqual({ ok: true });
+        expect(await saveCrew(null, form())).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).not.toHaveProperty("links"); expect(db.doc.links).toEqual(before);
     });
     it("기존 아이콘 유지 필드가 생략되면 서버 원본을 유지한다", async () => {
         const before = structuredClone(db.doc.links);
-        expect(await saveCrew(null, form({ linkCount: "1", linkKey_0: "saved", linkUrl_0: "https://example.com" }))).toEqual({ ok: true });
+        expect(await saveCrew(null, form({ linkCount: "1", linkKey_0: "saved", linkUrl_0: "https://example.com" }))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc.links).toEqual(before);
     });
     it("빈 아이콘 값은 명시적인 아이콘 제거로 처리한다", async () => {
-        expect(await saveCrew(null, form({ linkCount: "1", linkKey_0: "saved", linkUrl_0: "https://example.com", linkIconKeep_0: "" }))).toEqual({ ok: true });
+        expect(await saveCrew(null, form({ linkCount: "1", linkKey_0: "saved", linkUrl_0: "https://example.com", linkIconKeep_0: "" }))).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc.links).toEqual([{ _key: "saved", url: "https://example.com" }]);
     });
     it("뒤쪽 원본 문제면 앞쪽 새 아이콘도 업로드하지 않는다", async () => {
@@ -86,7 +86,7 @@ describe("Crew 링크 원본 보존", () => {
     it("링크 외의 문서 최상위 추가 정보는 그대로 유지한다", async () => {
         db.doc.custom = { keep: true };
         const data = form({ linkCount: "1", linkKey_0: "saved", linkUrl_0: "https://example.com", linkIconKeep_0: "image-original", linkCustom_0: "DO_NOT_STORE" });
-        expect(await saveCrew(null, data)).toEqual({ ok: true });
+        expect(await saveCrew(null, data)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc.custom).toEqual({ keep: true }); expect(JSON.stringify(db.doc.links)).not.toContain("DO_NOT_STORE");
     });
     it.each([{ value: "broken" }, { value: { links: [] } }, { value: [null] }])("잘못된 원본 목록 #%#를 빈 목록으로 바꾸지 않는다", async ({ value }) => {

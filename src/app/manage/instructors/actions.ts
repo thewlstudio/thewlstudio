@@ -3,6 +3,7 @@
 import { randomUUID } from "crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { commitRevisionPatch, openedRevision, revisionConflict } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { getWriteClient } from "@/sanity/lib/writeClient";
 import { labelsEulReul } from "@/lib/josa";
@@ -20,7 +21,7 @@ import { commitManagedPatch } from "@/lib/manage-patch-result";
 
 /** 오류가 난 필드의 DOM id와 사람이 읽을 이름 — 상단 오류 요약에서 해당 칸으로 이동할 때 쓴다 */
 export type FieldError = { id: string; label: string };
-export type SaveResult = { ok: true } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
+export type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
 export type DuplicateResult = { ok: true; newId: string } | { ok: false; error: string };
 
 /** 여러 줄 텍스트 → 문자열 배열 (빈 줄 제거) */
@@ -121,7 +122,10 @@ export async function saveInstructor(
 
         const parsed = parseAndValidateFields(formData);
         if ("error" in parsed) return { ok: false, error: parsed.error, fields: parsed.missingFields };
+        const opened = openedRevision(formData, "instructor");
+        if (typeof opened !== "string") return opened;
         const current = await requireManagedDocument(client, documentId, "instructor");
+        if (opened !== current._rev) return revisionConflict;
         const positionIssue = instructorPositionIssue(formData, current.imagePosition);
         if (positionIssue) return { ok: false, ...positionIssue };
         for (const [id, label] of [["about", "레슨 소개"], ["process", "커리큘럼"]] as const) {
@@ -157,13 +161,11 @@ export async function saveInstructor(
 
         let mutation = client.patch(documentId).ifRevisionId(current._rev).set(patch);
         if (unsetFields.length > 0) mutation = mutation.unset(unsetFields);
-        await commitManagedPatch(() => mutation.commit(), documentId, "instructor", () => {
+        return await commitRevisionPatch(() => mutation.commit(), current, () => {
             updateTag("instructor");
             revalidatePath("/class");
             revalidatePath("/manage/instructors");
         });
-
-        return { ok: true };
     } catch (err) {
         reportError("saveInstructor", err);
         return managedSaveFailure(err);

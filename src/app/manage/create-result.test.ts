@@ -17,8 +17,9 @@ vi.mock("@/sanity/lib/writeClient", () => ({ getWriteClient: () => client }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: navigate }));
 const redirect = new Error("test redirect");
-function form() {
+function form(singleton = false) {
     const data = new FormData();
+    if (singleton) data.set("_rev", "");
     for (const [key, value] of Object.entries({ instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0", ...FALLBACK_SETTINGS })) data.set(key, value);
     for (const key of ["imageFile", "bgImageFile"]) data.set(key, pngFile("photo.png"));
     data.set("listsJson", JSON.stringify(studioSpacePayload())); data.set("dataJson", JSON.stringify(studioInfoPayload())); return data;
@@ -67,7 +68,7 @@ it("복제 결과가 원본 ID이면 새 문서 성공으로 처리하지 않는
 const areas = [
     { type: "instructor", run: () => createInstructor(null, form()) }, { type: "crew", run: () => createCrew(null, form()) },
     { type: "work", run: () => createWork(null, form()) }, { type: "studioSpace", run: () => createSpace(null, form()) },
-    { type: "복제", run: () => duplicateInstructor("source") }, { type: "siteSettings", run: () => saveSettings(null, form()) }, { type: "studioInfo", run: () => saveStudioInfo(null, form()) },
+    { type: "복제", run: () => duplicateInstructor("source") }, { type: "siteSettings", run: () => saveSettings(null, form(true)) }, { type: "studioInfo", run: () => saveStudioInfo(null, form(true)) },
 ];
 describe.each(areas)("$type 생성 결과", ({ type, run }) => {
     const expectedType = type === "복제" ? "instructor" : type;

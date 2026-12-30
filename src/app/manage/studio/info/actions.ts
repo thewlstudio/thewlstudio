@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { openedRevision } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { getWriteClient } from "@/sanity/lib/writeClient";
 import { managedSaveFailure, saveManagedSingleton } from "@/lib/manage-target";
@@ -12,7 +13,7 @@ import { assertStudioArrayFields, StudioArrayFieldsError } from "@/lib/studio-ar
 import { manageScalarIssue } from "@/lib/manage-scalar-input";
 
 export type FieldError = { id: string; label: string };
-export type SaveResult = { ok: true } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
+export type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
 
 type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -93,11 +94,12 @@ export async function saveStudioInfo(_prev: SaveResult | null, formData: FormDat
             dutyWarning: text(p.dutyWarning),
         };
 
-        await saveManagedSingleton(client, "studioInfo", doc, (existing) => assertStudioArrayFields("info", p, existing), () => {
+        const opened = openedRevision(formData, "studioInfo");
+        if (typeof opened !== "string") return opened;
+        return await saveManagedSingleton(client, "studioInfo", opened, doc, (existing) => assertStudioArrayFields("info", p, existing), () => {
             updateTag("studioInfo");
             revalidatePath("/studio");
         });
-        return { ok: true };
     } catch (err) {
         if (err instanceof StudioArrayFieldsError) return { ok: false, error: err.message, fields: err.fields };
         reportError("saveStudioInfo", err);

@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { commitRevisionPatch, openedRevision, revisionConflict } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { uploadImageIfPresent, validateManageUploadForm } from "@/lib/manage-upload";
 import { sanitizeSections } from "@/lib/crew-sections-server";
@@ -21,7 +22,7 @@ import { createManagedDocument, CREATED_REFRESH_FAILED } from "@/lib/manage-crea
 import { commitManagedPatch } from "@/lib/manage-patch-result";
 
 export type FieldError = { id: string; label: string };
-export type SaveResult = { ok: true } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
+export type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const asRecord = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -97,7 +98,10 @@ export async function saveCrew(_prev: SaveResult | null, formData: FormData): Pr
 
         const parsed = parseBasic(formData);
         if ("error" in parsed) return { ok: false, error: parsed.error, fields: parsed.missing };
+        const opened = openedRevision(formData, "crew");
+        if (typeof opened !== "string") return opened;
         const current = await requireManagedDocument(client, documentId, "crew");
+        if (opened !== current._rev) return revisionConflict;
 
         const patch: Record<string, unknown> = { ...parsed.fields };
         if (!formData.has("isActive")) delete patch.isActive;
@@ -129,8 +133,7 @@ export async function saveCrew(_prev: SaveResult | null, formData: FormData): Pr
         const uploaded = await uploadImageIfPresent(client, formData.get("imageFile"));
         if (uploaded) patch.image = uploaded;
 
-        await commitManagedPatch(() => client.patch(documentId).ifRevisionId(current._rev).set(patch).commit(), documentId, "crew", () => refresh(managedSlug(current)));
-        return { ok: true };
+        return await commitRevisionPatch(() => client.patch(documentId).ifRevisionId(current._rev).set(patch).commit(), current, () => refresh(managedSlug(current)));
     } catch (err) {
         reportError("saveCrew", err);
         return managedSaveFailure(err);

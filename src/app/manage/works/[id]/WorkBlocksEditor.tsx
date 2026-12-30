@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useImageInput } from "../../_components/useImageInput";
 import { ExpandControls, Summary, ToggleButton, snippet, useOpenKeys } from "../../_components/Collapse";
 import CropButton from "../../_components/ImageCropper";
+import { REVEAL_EVENT } from "../../_components/openFolds";
+import BlocksPreview from "./BlocksPreview";
 import { externalHttpUrl } from "@/lib/content-urls";
 import {
     BLOCK_META,
@@ -113,8 +116,8 @@ function CreditsEditor({ sections, onChange }: { sections: CreditSection[]; onCh
 }
 
 /** 이미지 블록: 사진은 파일 입력(blockImage_<key>)으로 폼에 실려 서버가 올린다 */
-function ImageBlockEditor({ b, onChange }: { b: Extract<BlockState, { type: "imageBlock" }>; onChange: (b: BlockState) => void }) {
-    const { preview, error, processing, onChange: onPhotoChange } = useImageInput();
+function ImageBlockEditor({ b, onChange, onPhoto }: { b: Extract<BlockState, { type: "imageBlock" }>; onChange: (b: BlockState) => void; onPhoto: (url: string | null) => void }) {
+    const { preview, error, processing, onChange: onPhotoChange } = useImageInput(onPhoto);
     const shown = preview ?? b.imageUrl;
     const id = `img-${b.key}`;
     return (
@@ -158,7 +161,7 @@ function ImageBlockEditor({ b, onChange }: { b: Extract<BlockState, { type: "ima
     );
 }
 
-function BlockBody({ b, onChange }: { b: BlockState; onChange: (b: BlockState) => void }) {
+function BlockBody({ b, onChange, onPhoto }: { b: BlockState; onChange: (b: BlockState) => void; onPhoto: (url: string | null) => void }) {
     switch (b.type) {
         case "descriptionBlock":
             return <ParagraphsEditor paras={b.paragraphs} onChange={(paragraphs) => onChange({ ...b, paragraphs })} label="문단" />;
@@ -191,7 +194,7 @@ function BlockBody({ b, onChange }: { b: BlockState; onChange: (b: BlockState) =
                 </div>
             );
         case "imageBlock":
-            return <ImageBlockEditor b={b} onChange={onChange} />;
+            return <ImageBlockEditor b={b} onChange={onChange} onPhoto={onPhoto} />;
         case "videoEmbedBlock":
             return (
                 <div className="space-y-2">
@@ -251,12 +254,32 @@ export default function WorkBlocksEditor({ initial, onDirty, failedState }: { in
     const [blocks, setBlocks] = useState<BlockState[]>(initial);
     const [dragFrom, setDragFrom] = useState<number | null>(null);
     const col = useOpenKeys();
+    const [previewing, setPreviewing] = useState(false);
+    // 아직 저장하지 않은 새 사진의 화면용 주소 (블록 키 기준)
+    const [photos, setPhotos] = useState<Record<string, string | null>>({});
+    const root = useRef<HTMLDivElement>(null);
 
-    // 저장 실패(예: 링크 주소 오류) 시 어느 카드에 문제가 있는지 보이도록 모두 펼친다
+    // 저장 실패(예: 링크 주소 오류) 시 어느 카드에 문제가 있는지 보이도록 작성 화면으로 돌아와 모두 펼친다
+    const [lastFailed, setLastFailed] = useState(failedState);
+    if (failedState !== lastFailed) {
+        setLastFailed(failedState);
+        if (failedState) setPreviewing(false);
+    }
     useEffect(() => {
         if (failedState) col.openAll(blocks.map((x) => x.key));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [failedState]);
+
+    // 제출 전 검사에서 이 안의 칸에 오류가 있으면, 포커스를 옮기기 전에 그 칸이 보여야 한다
+    useEffect(() => {
+        const el = root.current;
+        const reveal = () => flushSync(() => {
+            setPreviewing(false);
+            col.openAll(blocks.map((x) => x.key));
+        });
+        el?.addEventListener(REVEAL_EVENT, reveal);
+        return () => el?.removeEventListener(REVEAL_EVENT, reveal);
+    });
 
     const apply = (next: BlockState[]) => {
         setBlocks(next);
@@ -264,8 +287,31 @@ export default function WorkBlocksEditor({ initial, onDirty, failedState }: { in
     };
 
     return (
-        <div id="blocks" tabIndex={-1} className="space-y-3 focus:outline-none">
+        <div id="blocks" ref={root} tabIndex={-1} className="space-y-3 focus:outline-none">
             <input type="hidden" name="blocksJson" value={JSON.stringify(toPayload(blocks))} />
+            <div role="group" aria-label="본문 보기" className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+                {[false, true].map((value) => (
+                    <button
+                        key={String(value)}
+                        type="button"
+                        aria-pressed={previewing === value}
+                        onClick={() => setPreviewing(value)}
+                        className={`h-11 rounded-lg text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${previewing === value ? "bg-white text-black shadow-sm" : "text-neutral-600 hover:text-black"}`}
+                    >
+                        {value ? "미리보기" : "작성"}
+                    </button>
+                ))}
+            </div>
+
+            {previewing && (
+                <>
+                    <p className="text-sm text-neutral-600">아직 저장하지 않은 내용도 보여요. 글과 순서를 확인하는 용도라 실제 화면의 여백·크기와는 달라요.</p>
+                    <BlocksPreview blocks={blocks} photos={photos} />
+                </>
+            )}
+
+            {/* 고른 사진과 입력을 잃지 않도록 언마운트하지 않고 감추기만 한다 */}
+            <div hidden={previewing} className="space-y-3">
 
             {blocks.length === 0 && <p className="text-sm text-neutral-500">아직 블록이 없어요. 아래에서 추가해 주세요.</p>}
             {blocks.length > 1 && <ExpandControls onOpenAll={() => col.openAll(blocks.map((x) => x.key))} onCloseAll={col.closeAll} />}
@@ -322,7 +368,7 @@ export default function WorkBlocksEditor({ initial, onDirty, failedState }: { in
                         </div>
                     </div>
                     <div className={col.isOpen(b.key) ? "" : "hidden"}>
-                        <BlockBody b={b} onChange={(next) => apply(blocks.map((x, idx) => (idx === i ? next : x)))} />
+                        <BlockBody b={b} onChange={(next) => apply(blocks.map((x, idx) => (idx === i ? next : x)))} onPhoto={(url) => setPhotos((prev) => ({ ...prev, [b.key]: url }))} />
                     </div>
                 </div>
             ))}
@@ -344,8 +390,9 @@ export default function WorkBlocksEditor({ initial, onDirty, failedState }: { in
             </div>
 
             <p className="text-sm text-neutral-500 leading-relaxed">
-                내용이 비어 있는 블록·항목은 저장할 때 자동으로 빠져요. 같은 작업물을 /admin에서 동시에 고치고 있으면 저장 시 덮어써질 수 있으니 한 곳에서만 편집해 주세요.
+                내용이 비어 있는 블록·항목은 저장할 때 자동으로 빠져요. 다른 창에서 먼저 저장했다면 덮어쓰지 않고 알려 드려요.
             </p>
+            </div>
         </div>
     );
 }

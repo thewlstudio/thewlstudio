@@ -52,7 +52,7 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     });
     it("본문 JSON 자체를 보내지 않은 기존 기본 정보 저장은 본문을 유지한다", async () => {
         const before = structuredClone(db.doc[area.source]);
-        expect(await area.save(null, form())).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual(before);
+        expect(await area.save(null, form())).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc[area.source]).toEqual(before);
         expect(db.fields).not.toHaveProperty(area.source);
     });
     it("서버 원본의 추가 정보가 빠지는 본문 재작성은 업로드·패치 전에 차단한다", async () => {
@@ -67,11 +67,11 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     });
     it("본문 JSON을 생략한 기본 정보 저장은 추가 필드가 있는 원본도 그대로 둔다", async () => {
         const source = [{ ...area.valid, custom: "추가 원본" }]; db.doc[area.source] = structuredClone(source);
-        expect(await area.save(null, form())).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual(source); expect(db.fields).not.toHaveProperty(area.source);
+        expect(await area.save(null, form())).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc[area.source]).toEqual(source); expect(db.fields).not.toHaveProperty(area.source);
     });
     it("명시적으로 보낸 빈 배열은 편집 가능한 본문의 삭제로 처리한다", async () => {
         const data = form(); data.set(area.json, "[]");
-        expect(await area.save(null, data)).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual([]);
+        expect(await area.save(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc[area.source]).toEqual([]);
     });
     it("구조 오류보다 인증을 먼저 처리한다", async () => {
         auth.mockRejectedValue(new Error("로그인이 필요해요")); const data = form(); data.set(area.json, "[null]");
@@ -103,6 +103,6 @@ describe("서버 원본 미디어·보존 내용 연결", () => {
         const legacy = { _key: "old", _type: "awardsSection", items: [{ title: "원본 수상" }], extra: "보존" };
         db.doc = { _id: "doc", _type: "crew", _rev: "v1", sections: [legacy], links: [] };
         const data = form(); data.set("sectionsJson", JSON.stringify([{ _key: "old", _type: "awardsSection", items: "forged" }]));
-        expect(await saveCrew(null, data)).toEqual({ ok: true }); expect(db.doc.sections).toEqual([legacy]);
+        expect(await saveCrew(null, data)).toEqual({ ok: true, updatedFrom: "v1" }); expect(db.doc.sections).toEqual([legacy]);
     });
 });

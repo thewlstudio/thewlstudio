@@ -73,14 +73,18 @@ describe.each(cases)("$type $name 응답 확인", ({ type, run, trashed }) => {
         expect(result).toMatchObject({ ok: false, error: expect.stringContaining("변경은 완료") }); expect(JSON.stringify(result)).not.toContain("DO_NOT_ECHO"); expect(patch.commit).toHaveBeenCalledTimes(1);
     });
     it("정상 응답은 기존 성공을 유지한다", async () => {
-        expect(await run()).toEqual(type === "work" && trashed === undefined ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(patch.commit).toHaveBeenCalledTimes(1); expect(updateTag).toHaveBeenCalledTimes(1); expect(patch.ifRevisionId).toHaveBeenCalledWith("v1");
+        expect(await run()).toEqual(trashed === undefined ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(patch.commit).toHaveBeenCalledTimes(1); expect(updateTag).toHaveBeenCalledTimes(1); expect(patch.ifRevisionId).toHaveBeenCalledWith("v1");
     });
     it("같은 버전의 정상 무변경 응답도 성공으로 인정한다", async () => {
         patch.commit.mockImplementation(async () => ({ ...db.doc, ...db.fields }));
         expect(await run()).toEqual({ ok: true }); expect(patch.commit).toHaveBeenCalledTimes(1); expect(updateTag).toHaveBeenCalledTimes(1);
     });
     it("409 충돌은 기존 안내를 유지한다", async () => {
-        patch.commit.mockRejectedValue({ statusCode: 409 }); expect(await run()).toMatchObject({ ok: false, error: expect.stringContaining("내용이 바뀌었어요") }); expect(updateTag).not.toHaveBeenCalled();
+        patch.commit.mockRejectedValue({ statusCode: 409 });
+        expect(await run()).toEqual({ ok: false, error: "확인하는 사이에 내용이 바뀌었어요. 새 탭에서 최신 내용을 확인한 뒤 다시 시도해 주세요." });
+        expect(client.getDocument).toHaveBeenCalledTimes(1);
+        expect(patch.commit).toHaveBeenCalledTimes(1);
+        expect(updateTag).not.toHaveBeenCalled();
     });
     if (trashed !== undefined) it("응답의 휴지통 상태가 요청과 다르면 성공하지 않는다", async () => {
         patch.commit.mockResolvedValue({ ...db.doc, _rev: "v2", trashed: !trashed }); expect(await run()).toMatchObject({ ok: false }); expect(updateTag).not.toHaveBeenCalled();

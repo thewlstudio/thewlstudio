@@ -39,7 +39,7 @@ function RowTools({ name, i, count, onMove, onRemove, toggle }: { name: string; 
     );
 }
 
-function StudioInfoFormInner({ data, onDiscard, session }: { data: StudioInfoForManage; onDiscard: () => void; session: ManagedFormSession }) {
+function StudioInfoFormInner({ data, revision, onDiscard, session }: { data: StudioInfoForManage; revision?: string; onDiscard: () => void; session: ManagedFormSession }) {
     const { state, formAction, isPending } = session;
     const { isDirty, markDirty, summaryRef, summaryFields, clientErrors, validateOnSubmit } = useGuardedForm(state, formAction, isPending);
 
@@ -88,6 +88,8 @@ function StudioInfoFormInner({ data, onDiscard, session }: { data: StudioInfoFor
         <FieldErrorsProvider value={clientErrors}>
         <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
+            {/* 안내 문서가 아직 없으면 빈 값을 보내고, 서버가 최초 생성만 허용한다 */}
+            <input type="hidden" name="_rev" value={revision ?? ""} />
             <input type="hidden" name="dataJson" value={dataJson} />
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
 
@@ -289,5 +291,5 @@ function StudioInfoFormInner({ data, onDiscard, session }: { data: StudioInfoFor
 /** "변경 버리기"를 누르면 key를 바꿔 폼 전체를 최신 data로 다시 마운트한다 */
 export default function StudioInfoForm({ data, revision }: { data: StudioInfoForManage; revision?: string }) {
     const session = useManagedFormAction(saveStudioInfo, revision);
-    return <StudioInfoFormInner key={session.formKey} data={data} onDiscard={session.onDiscard} session={session} />;
+    return <StudioInfoFormInner key={session.formKey} data={data} revision={revision} onDiscard={session.onDiscard} session={session} />;
 }

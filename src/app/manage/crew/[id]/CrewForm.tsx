@@ -59,6 +59,7 @@ function CrewFormInner({ data, mode, onDiscard, session }: { data: CrewFormData;
         <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
+            {!isCreate && <input type="hidden" name="_rev" value={data._rev ?? ""} />}
             <input type="hidden" name="isActive" value={isActive ? "true" : "false"} />
             <input type="hidden" name="linkCount" value={rows.length} />
 

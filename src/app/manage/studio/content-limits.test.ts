@@ -66,7 +66,7 @@ const infoCases = [
 ];
 
 function spaceForm(values: Raw, lists: boolean): FormData {
-    const form = new FormData();
+    const form = new FormData(); form.set("_rev", "v1");
     form.set("documentId", "room");
     form.set("name", "ROOM A");
     const payload = studioSpacePayload({ images: [{ _key: "new-photo" }], ...(lists ? values : {}) });
@@ -94,7 +94,7 @@ describe.each([{ label: "수정", action: saveSpace }, { label: "생성", action
         expect("error" in invalid && invalid.error).toContain("내용은 저장하지 않았어요");
         noWrites();
         expect(JSON.stringify(db.doc)).toBe(before);
-        expect(await runSpace(action, spaceForm(make(max), lists))).toEqual({ ok: true });
+        expect(await runSpace(action, spaceForm(make(max), lists))).toEqual(action === saveSpace ? { ok: true, updatedFrom: "v1" } : { ok: true });
         if (field === "images") expect((db.fields.images as unknown[]).length).toBe(max);
         else expect(db.fields).toMatchObject(make(max));
     });
@@ -103,7 +103,7 @@ describe("Studio 안내 한도", () => {
     it.each(infoCases)("$label — 초과는 저장하지 않고 경계값은 그대로 저장한다", async ({ max, make, field }) => {
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1", ...FALLBACK_INFO };
         const before = JSON.stringify(db.doc);
-        const form = new FormData();
+        const form = new FormData(); form.set("_rev", "v1");
         form.set("dataJson", JSON.stringify(studioInfoPayload(make(max + 1))));
         const invalid = await saveStudioInfo(null, form);
         expect(invalid).toMatchObject({ ok: false, fields: [{ id: field }] });
@@ -111,7 +111,7 @@ describe("Studio 안내 한도", () => {
         noWrites();
         expect(JSON.stringify(db.doc)).toBe(before);
         form.set("dataJson", JSON.stringify(studioInfoPayload(make(max))));
-        expect(await saveStudioInfo(null, form)).toEqual({ ok: true });
+        expect(await saveStudioInfo(null, form)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).toMatchObject(make(max));
     });
 });
@@ -122,7 +122,7 @@ describe("기존 정리·필수 값·키 정책 유지", () => {
         const form = spaceForm({ features: ["", "   ", " 유지\r\n문구 "], notes: [] }, true);
         form.set("subtitle", "");
         form.set("description", description);
-        expect(await saveSpace(null, form)).toEqual({ ok: true });
+        expect(await saveSpace(null, form)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).toMatchObject({ description: description.replace(/\r\n/g, "\n").trim(), features: ["유지\n문구"] });
         expect(patch.unset).toHaveBeenCalledWith(expect.arrayContaining(["notes", "subtitle"]));
     });
@@ -135,15 +135,15 @@ describe("기존 정리·필수 값·키 정책 유지", () => {
     it("안내는 CRLF·앞뒤 공백 정리 후 검사하고 정상 개행을 보존한다", async () => {
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1" };
         const value = `  ${"가\r\n".repeat(1499)}가가  `;
-        const form = new FormData(); form.set("dataJson", JSON.stringify({ ...FALLBACK_INFO, membershipNote: value }));
-        expect(await saveStudioInfo(null, form)).toEqual({ ok: true });
+        const form = new FormData(); form.set("_rev", "v1"); form.set("dataJson", JSON.stringify({ ...FALLBACK_INFO, membershipNote: value }));
+        expect(await saveStudioInfo(null, form)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields.membershipNote).toBe(value.replace(/\r\n/g, "\n").trim());
     });
     it("안내에서 명시적으로 비운 문자열·목록을 기본값으로 되살리지 않는다", async () => {
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1" };
         const values = { ...FALLBACK_INFO, services: [], equipment: [], memberships: [], amenities: [], membershipNote: "" };
-        const form = new FormData(); form.set("dataJson", JSON.stringify(values));
-        expect(await saveStudioInfo(null, form)).toEqual({ ok: true });
+        const form = new FormData(); form.set("_rev", "v1"); form.set("dataJson", JSON.stringify(values));
+        expect(await saveStudioInfo(null, form)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields).toEqual(values);
     });
     it.each([
@@ -151,21 +151,21 @@ describe("기존 정리·필수 값·키 정책 유지", () => {
         { id: "equipment", rows: [{ _key: "e", title: "" }] },
         { id: "memberships", rows: [{ _key: "m", label: "회원권", price: "" }] },
     ])("$id의 필수 값 검사를 유지한다", async ({ id, rows }) => {
-        const form = new FormData(); form.set("dataJson", JSON.stringify(studioInfoPayload({ [id]: rows })));
+        const form = new FormData(); form.set("_rev", "v1"); form.set("dataJson", JSON.stringify(studioInfoPayload({ [id]: rows })));
         expect(await saveStudioInfo(null, form)).toMatchObject({ ok: false, fields: [{ id }] });
         noWrites();
     });
     it.each(["services", "equipment", "memberships"] as const)("안내 %s의 중복 키는 쓰기 전에 거부한다", async (id) => {
         const row = { _key: "same", title: "제목", label: "회원권", price: "1000" };
-        const form = new FormData(); form.set("dataJson", JSON.stringify(studioInfoPayload({ [id]: [row, row] })));
+        const form = new FormData(); form.set("_rev", "v1"); form.set("dataJson", JSON.stringify(studioInfoPayload({ [id]: [row, row] })));
         expect(await saveStudioInfo(null, form)).toMatchObject({ ok: false, error: expect.stringContaining("중복"), fields: [{ id }] });
         noWrites();
     });
     it("안내 서버도 긴 키의 공통 접두사를 잘라 충돌시키지 않는다", async () => {
         db.doc = { _id: "studioInfo", _type: "studioInfo", _rev: "v1" };
         const services = ["first", "second"].map((suffix) => ({ _key: `${"prefix-".repeat(7)}${suffix}`, title: suffix, price: "", priceUnit: "", points: [] }));
-        const form = new FormData(); form.set("dataJson", JSON.stringify({ ...FALLBACK_INFO, services }));
-        expect(await saveStudioInfo(null, form)).toEqual({ ok: true });
+        const form = new FormData(); form.set("_rev", "v1"); form.set("dataJson", JSON.stringify({ ...FALLBACK_INFO, services }));
+        expect(await saveStudioInfo(null, form)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.fields.services).toEqual(services);
     });
     it.each(["save", "create", "info"] as const)("%s는 한도 검사보다 인증을 먼저 수행한다", async (area) => {

@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { commitRevisionPatch, openedRevision, revisionConflict } from "@/lib/manage-revision";
 import { requireAuth } from "@/lib/manage-auth";
 import { uploadImageIfPresent, validateManageUploadForm } from "@/lib/manage-upload";
 import { getWriteClient } from "@/sanity/lib/writeClient";
@@ -21,7 +22,7 @@ import { createManagedDocument, CREATED_REFRESH_FAILED } from "@/lib/manage-crea
 import { commitManagedPatch } from "@/lib/manage-patch-result";
 
 export type FieldError = { id: string; label: string };
-export type SaveResult = { ok: true } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
+export type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: FieldError[]; committed?: true };
 
 function refresh() {
     updateTag("studioSpace");
@@ -98,7 +99,10 @@ export async function saveSpace(_prev: SaveResult | null, formData: FormData): P
         const c = parseCommon(formData);
         if (!c.ok) return c;
 
+        const opened = openedRevision(formData, "studioSpace");
+        if (typeof opened !== "string") return opened;
         const existing = await requireManagedDocument(client, documentId, "studioSpace");
+        if (opened !== existing._rev) return revisionConflict;
         assertStudioArrayFields("space", { prices: c.prices }, existing);
         const prevImages = Array.isArray(existing.images) ? existing.images : [];
         const imageIssue = managedImageSourceIssue("space", formData, c.imagesIn, prevImages);
@@ -134,8 +138,7 @@ export async function saveSpace(_prev: SaveResult | null, formData: FormData): P
 
         let p = client.patch(documentId).ifRevisionId(existing._rev).set(patch);
         if (unset.length > 0) p = p.unset(unset);
-        await commitManagedPatch(() => p.commit(), documentId, "studioSpace", refresh);
-        return { ok: true };
+        return await commitRevisionPatch(() => p.commit(), existing, refresh);
     } catch (err) {
         if (err instanceof StudioArrayFieldsError) return { ok: false, error: err.message, fields: err.fields };
         reportError("saveSpace", err);

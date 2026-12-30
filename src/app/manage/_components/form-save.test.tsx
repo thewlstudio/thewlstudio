@@ -58,9 +58,9 @@ let host: HTMLDivElement;
 const field = (id: string) => host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
 const form = () => host.querySelector<HTMLFormElement>("form[data-manage-form]")!;
 async function render(node: ReactNode) { await act(async () => { root.render(node); }); }
-async function input(id: string, value: string) {
+async function input(target: string | HTMLInputElement | HTMLTextAreaElement, value: string) {
     await act(async () => {
-        const el = field(id);
+        const el = typeof target === "string" ? field(target) : target;
         // React가 설치한 value 추적기를 거치지 않는 실제 사용자 입력을 모사한다.
         const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
         Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
@@ -97,6 +97,91 @@ describe.each(["works", "crew"] as const)("%s 저장된 공개 화면 링크", (
     it("아직 만들지 않은 문서에는 저장된 공개 화면 링크를 표시하지 않는다", async () => {
         await render(publicPreview(area, "new-page", "create"));
         expect(Array.from(host.querySelectorAll("a")).some((node) => node.textContent?.includes("홈페이지에서 미리보기"))).toBe(false);
+    });
+});
+
+describe("작업물 본문 미리보기", () => {
+    const region = () => host.querySelector('#blocks #blocks-preview[role="region"][aria-label="본문 미리보기"]');
+    const modes = () => [...host.querySelectorAll<HTMLButtonElement>('#blocks [role="group"][aria-label="본문 보기"] button')];
+    const payload = () => {
+        expect(form().querySelectorAll('input[name="blocksJson"]')).toHaveLength(1);
+        return new FormData(form()).getAll("blocksJson");
+    };
+    it("보기 전환만으로는 변경 표시나 제출이 발생하지 않는다", async () => {
+        await render(<WorkForm data={work} />);
+        const buttons = modes();
+        expect(buttons.map((b) => [b.textContent, b.type, b.getAttribute("aria-pressed")])).toEqual([
+            ["작성", "button", "true"], ["미리보기", "button", "false"],
+        ]);
+        expect(region()).toBeNull();
+        expect(payload()).toEqual(["[]"]);
+        await click("미리보기");
+        expect(region()?.textContent).toContain("아직 보여 줄 본문이 없어요.");
+        expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+        expect(payload()).toEqual(["[]"]);
+        expect(host.textContent).not.toContain("저장하지 않은 변경사항");
+        await click("작성");
+        expect(region()).toBeNull();
+        expect(host.textContent).not.toContain("저장하지 않은 변경사항");
+        expect(save).not.toHaveBeenCalled();
+    });
+    it("저장 전 본문과 사진을 보여 주고 충돌 시 작성으로 돌아와 같은 입력을 유지한다", async () => {
+        const blocks = [
+            { _key: "intro", _type: "descriptionBlock", paragraphs: ["원본 문단"] },
+            { _key: "sign", _type: "signatureMessageBlock", paragraphs: ["인사말"], signature: "기존 서명" },
+            { _key: "credits", _type: "creditGridBlock", sections: [{ _key: "section", title: "참여", items: [{ _key: "item", role: "작곡", value: "기존 이름" }] }] },
+            { _key: "tracks", _type: "tracklistBlock", tracks: [{ _key: "song", title: "기존 곡", description: "가사" }] },
+            { _key: "photo", _type: "imageBlock", imageUrl: "/old.jpg", caption: "기존 캡션" },
+            { _key: "legacy", _type: "legacyBlock" },
+        ];
+        await render(<WorkForm data={{ ...work, blocks }} />);
+        await click("모두 펼치기");
+        const changes = [
+            ['[aria-label="문단 1 내용"]', "새 문단"],
+            ['#sig-sign', "새 서명"],
+            ['[aria-label="묶음 1 크레딧 1 이름·내용"]', "새 작곡가"],
+            ['[aria-label="트랙 1 제목"]', "새 곡 제목"],
+            ['[aria-label="이미지 설명(캡션)"]', "새 이미지 설명"],
+        ];
+        for (const [selector, value] of changes) {
+            await input(host.querySelector<HTMLInputElement | HTMLTextAreaElement>("#blocks " + selector)!, value);
+        }
+        const file = new File(["image"], "new.png", { type: "image/png" });
+        const photo = field("img-photo") as HTMLInputElement;
+        vi.spyOn(imageUpload, "prepareImageFile").mockResolvedValueOnce({ file });
+        Object.defineProperty(photo, "files", { configurable: true, value: [file] });
+        await act(async () => photo.dispatchEvent(new Event("change", { bubbles: true })));
+        const before = payload();
+        await click("미리보기");
+        expect(photo.closest("[hidden]")).toBeTruthy();
+        expect(field("img-photo")).toBe(photo);
+        expect(payload()).toEqual(before);
+        for (const [, value] of changes) expect(region()?.textContent).toContain(value);
+        expect(region()?.querySelector("img")?.getAttribute("src")).toBe("blob:test-image");
+        expect(region()?.textContent).toContain("/admin");
+        expect(region()?.textContent).not.toContain("원본 문단");
+        save.mockResolvedValueOnce({ ok: false, error: "다른 창에서 먼저 수정되었어요." });
+        await submit();
+        expect(save.mock.calls[0][1].getAll("blocksJson")).toEqual(before);
+        expect(region()).toBeNull();
+        expect(modes()[0].getAttribute("aria-pressed")).toBe("true");
+        expect(field("img-photo")).toBe(photo);
+        expect(photo.closest("[hidden]")).toBeNull();
+        expect(photo.files?.[0]).toBe(file);
+        expect(payload()).toEqual(before);
+        expect(host.textContent).toContain("저장하지 않은 변경사항");
+        expect(refresh).not.toHaveBeenCalled();
+    });
+    it("본문 사진 오류로 제출이 차단되면 숨겨진 편집 칸도 다시 보인다", async () => {
+        const blocks = [{ _key: "photo", _type: "imageBlock", imageUrl: "/old.jpg" }];
+        await render(<WorkForm data={{ ...work, blocks }} />);
+        const photo = field("img-photo");
+        photo.dataset.imageError = "사진 확인";
+        await click("미리보기");
+        await submit();
+        expect(save).not.toHaveBeenCalled();
+        expect(region()).toBeNull();
+        expect(photo.closest("[hidden], .hidden")).toBeNull();
     });
 });
 
@@ -332,6 +417,23 @@ describe("6개 관리 폼의 실패 복구", () => {
         { name: "연락처", id: "phone", node: <ContactForm data={FALLBACK_SETTINGS} revision="v1" /> },
         { name: "스튜디오 안내", id: "membershipNote", node: <StudioInfoForm data={FALLBACK_INFO} revision="v1" /> },
     ];
+    it.each(cases.filter(({ node }) => !("revision" in node.props)))("$name — 새 항목을 만들 때는 수정 버전을 보내지 않는다", async ({ node }) => {
+        await render(cloneElement(node, { mode: "create" }));
+        expect(form().querySelector('[name="_rev"]')).toBeNull();
+        expect(new FormData(form()).has("_rev")).toBe(false);
+    });
+    it.each(cases.filter(({ node }) => "revision" in node.props))("$name — 최초 설정 폼은 빈 버전 하나를 보내고 생성된 버전을 기다린다", async ({ node, id }) => {
+        await render(cloneElement(node, { revision: undefined }));
+        expect(new FormData(form()).getAll("_rev")).toEqual([""]);
+        save.mockResolvedValueOnce({ ok: true, updatedFrom: "" });
+        await input(id, "최초 설정");
+        await submit();
+        expect(save.mock.calls[0][1].getAll("_rev")).toEqual([""]);
+        expect(isManageMutationPending()).toBe(true);
+        await render(cloneElement(node, { revision: "created" }));
+        expect(new FormData(form()).getAll("_rev")).toEqual(["created"]);
+        expect(isManageMutationPending()).toBe(false);
+    });
     it.each(cases)("$name — 서버의 committed 응답은 입력을 지키고 재저장·버리기를 막는다", async ({ id, node }) => {
         save.mockResolvedValue({ ok: false, error: "문구가 달라도 저장은 확인된 상태", committed: true });
         await render(node); await input(id, "저장한 내용"); await submit();

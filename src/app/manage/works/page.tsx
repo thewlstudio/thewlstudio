@@ -9,6 +9,7 @@ import RestoreButton from "../_components/RestoreButton";
 import ManagedList from "../_components/ManagedList";
 import { restoreWork } from "./actions";
 import { listReadIssue } from "@/lib/manage-list-read";
+import { publicDetailPath } from "@/lib/public-routes";
 import { manageThumbnail } from "@/lib/manage-thumbnail";
 import ListReadFailure from "../_components/ListReadFailure";
 import { formatUpdated, formatAbsolute } from "@/lib/format-updated";
@@ -17,10 +18,10 @@ import EmptyState from "../_components/EmptyState";
 export const metadata = { title: "작업물 관리" };
 export const dynamic = "force-dynamic";
 
-type Row = { _id: string; _updatedAt?: string; title?: string; artist?: string; releaseDate?: string; coverImage?: unknown; isActive?: boolean };
+type Row = { _id: string; _updatedAt?: string; title?: string; artist?: string; releaseDate?: string; coverImage?: unknown; isActive?: boolean; slug?: unknown };
 
 // 공개 목록(worksQuery)과 같은 정렬 — 발매일 최신순
-const listQuery = `*[_type == "work" && !(trashed == true)] | order(releaseDate desc) { _id, _type, _updatedAt, trashed, isActive, title, artist, releaseDate, coverImage }`;
+const listQuery = `*[_type == "work" && !(trashed == true)] | order(releaseDate desc) { _id, _type, "slug": slug.current, _updatedAt, trashed, isActive, title, artist, releaseDate, coverImage }`;
 const trashedQuery = `*[_type == "work" && trashed == true] | order(_updatedAt desc) { _id, _type, _updatedAt, trashed, isActive, title, artist, releaseDate, coverImage }`;
 
 export default async function WorksListPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -92,6 +93,10 @@ export default async function WorksListPage({ searchParams }: { searchParams: Pr
                 statusFilter
                 items={works.map((w) => {
                     const hidden = w.isActive === false;
+                    const label = w.title ?? "(제목 없음)";
+                    const publicPath = !isTrashView && (w.isActive == null || w.isActive === true)
+                        ? publicDetailPath("works", w.slug)
+                        : null;
                     const thumbnail = manageThumbnail(w.coverImage);
                     return {
                         id: w._id,
@@ -105,7 +110,7 @@ export default async function WorksListPage({ searchParams }: { searchParams: Pr
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                        <p className="font-bold text-base truncate">{w.title ?? "(제목 없음)"}</p>
+                                        <p className="font-bold text-base truncate">{label}</p>
                                         {hidden && !isTrashView && <span className="shrink-0 text-xs font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
                                     </div>
                                     <p className="text-sm text-neutral-500 truncate">
@@ -116,6 +121,17 @@ export default async function WorksListPage({ searchParams }: { searchParams: Pr
                                 </div>
                                 {!isTrashView && <span aria-hidden="true" className="text-neutral-400 text-xl shrink-0">›</span>}
                             </Link>
+                            {publicPath && (
+                                <a
+                                    href={publicPath}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`${label} 홈페이지에서 보기 (새 탭)`}
+                                    className="hidden md:inline-flex min-h-11 shrink-0 items-center self-center mr-4 rounded-sm text-sm font-semibold text-neutral-500 underline underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                                >
+                                    홈페이지에서 보기 ↗
+                                </a>
+                            )}
                             {isTrashView && writeReady && (
                                 <div className="flex items-center pr-3">
                                     <RestoreButton documentId={w._id} restore={restoreWork} />

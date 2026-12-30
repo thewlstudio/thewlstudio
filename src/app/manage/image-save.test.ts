@@ -48,7 +48,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 function basic(values: Record<string, string>) {
     const data = new FormData();
     data.set("documentId", "test-document");
-    if (db.document._type === "work") data.set("_rev", String(db.document._rev));
+    data.set("_rev", String(db.document._rev));
     for (const [key, value] of Object.entries(values)) {
         if (key === "listsJson") data.set(key, JSON.stringify(studioSpacePayload(JSON.parse(value))));
         else if (key === "blocksJson") data.set(key, JSON.stringify(workPayloadFixture(JSON.parse(value))));
@@ -73,7 +73,7 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         Object.assign(db.document, { _type: "instructor", bgImage });
         const data = basic({ instructorName: "수정", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "안내", process: "과정" });
         data.set("bgImageFile", new File([], ""));
-        expect(await saveInstructor(null, data)).toEqual({ ok: true });
+        expect(await saveInstructor(null, data)).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(db.document).toMatchObject({ instructorName: "수정", bgImage });
         expect(client.assets.upload).not.toHaveBeenCalled();
     });
@@ -120,12 +120,12 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         db.document._type = "studioSpace";
         const first = basic({ name: "ROOM A", listsJson: JSON.stringify({ images: [{ _key: "new-photo" }] }) });
         first.set("spaceImage_new-photo", imageFile());
-        expect(await saveSpace(null, first)).toEqual({ ok: true });
+        expect(await saveSpace(null, first)).toEqual({ ok: true, updatedFrom: "rev-1" });
         const saved = (db.document.images as Image[])[0];
         expect(saved._key).not.toMatch(/^new-/);
         Object.assign(saved, { hotspot: { x: 0.4, y: 0.6, width: 0.5, height: 0.5 } });
         const second = basic({ name: "ROOM A 수정", listsJson: JSON.stringify({ images: [{ _key: saved._key }] }) });
-        expect(await saveSpace(null, second)).toEqual({ ok: true });
+        expect(await saveSpace(null, second)).toEqual({ ok: true, updatedFrom: "rev-1-saved" });
         expect(db.document.images).toEqual([saved]);
         expect(client.assets.upload).toHaveBeenCalledTimes(1);
     });
@@ -135,10 +135,10 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         const fields = { name: "CREW", koName: "크루", role: "프로듀서", linkCount: "1", linkUrl_0: "https://example.com" };
         const first = basic(fields);
         first.set("linkIconFile_0", imageFile());
-        expect(await saveCrew(null, first)).toEqual({ ok: true });
+        expect(await saveCrew(null, first)).toEqual({ ok: true, updatedFrom: "rev-1" });
         const saved = (db.document.links as { _key: string; iconImage: { asset: { _ref: string } } }[])[0];
         const second = basic({ ...fields, role: "디렉터", linkKey_0: saved._key, linkIconKeep_0: saved.iconImage.asset._ref });
-        expect(await saveCrew(null, second)).toEqual({ ok: true });
+        expect(await saveCrew(null, second)).toEqual({ ok: true, updatedFrom: "rev-1-saved" });
         expect(db.document.links).toEqual([saved]);
         expect(client.assets.upload).toHaveBeenCalledTimes(1);
     });
@@ -148,7 +148,7 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         db.document._type = "crew";
         db.document.links = [{ _key: "existing-link", url: "https://old.example", iconImage: icon }];
         const data = basic({ name: "CREW", koName: "크루", role: "역할 수정", linkCount: "1", linkKey_0: "existing-link", linkUrl_0: "https://new.example", linkIconKeep_0: "image-existing" });
-        expect(await saveCrew(null, data)).toEqual({ ok: true });
+        expect(await saveCrew(null, data)).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(db.document.links).toEqual([{ _key: "existing-link", url: "https://new.example", iconImage: icon }]);
         expect(client.assets.upload).not.toHaveBeenCalled();
     });
@@ -156,7 +156,7 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         db.document._type = "crew";
         db.document.links = [{ _key: "link", url: "https://example.com", iconImage: { _type: "image", asset: { _ref: "image-old" }, crop: { top: 0.1 } } }];
         const data = basic({ name: "CREW", koName: "크루", role: "역할", linkCount: "1", linkKey_0: "link", linkUrl_0: "https://example.com", linkIconKeep_0: "image-other" });
-        expect(await saveCrew(null, data)).toEqual({ ok: true });
+        expect(await saveCrew(null, data)).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(db.document.links).toEqual([{ _key: "link", url: "https://example.com", iconImage: { _type: "image", asset: { _type: "reference", _ref: "image-other" } } }]);
     });
 });
@@ -210,7 +210,7 @@ describe("중복 키 저장은 업로드·문서 변경 전에 차단", () => {
         Object.assign(db.document, { _type: type, contentBlocks: pictures, images: pictures.map((p) => ({ ...p.image, _key: p._key })) });
         for (const order of [[keys[1], keys[0]], keys]) {
             const data = basic({ ...shared, [type === "work" ? "blocksJson" : "listsJson"]: JSON.stringify(type === "work" ? order.map((_key) => ({ _key, _type: "imageBlock" })) : { images: order.map((_key) => ({ _key })) }) });
-            expect(await (type === "work" ? saveWork : saveSpace)(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: data.get("_rev") } : { ok: true });
+            expect(await (type === "work" ? saveWork : saveSpace)(null, data)).toEqual({ ok: true, updatedFrom: data.get("_rev") });
             const saved = (type === "work" ? db.document.contentBlocks : db.document.images) as { _key: string; image?: unknown; asset?: unknown }[];
             expect(saved.map((p) => p._key)).toEqual(order);
             for (const [i, key] of keys.entries()) {
@@ -223,7 +223,7 @@ describe("중복 키 저장은 업로드·문서 변경 전에 차단", () => {
     it("Studio 가격 — 공통 접두사가 같은 긴 키를 그대로 유지한다", async () => {
         db.document._type = "studioSpace";
         const prices = ["first", "second"].map((suffix) => ({ _key: `${"prefix-".repeat(7)}${suffix}`, label: suffix, value: "1000", unit: "원" }));
-        expect(await saveSpace(null, basic({ ...shared, listsJson: JSON.stringify({ prices }) }))).toEqual({ ok: true });
+        expect(await saveSpace(null, basic({ ...shared, listsJson: JSON.stringify({ prices }) }))).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(db.document.prices).toEqual(prices);
     });
     it("Crew 링크 — 공백을 포함한 원래 키도 정규화하지 않아 원본 아이콘 메타데이터를 유지한다", async () => {
@@ -231,7 +231,7 @@ describe("중복 키 저장은 업로드·문서 변경 전에 차단", () => {
         const icon = { _type: "image", asset: { _ref: "image-original" }, hotspot: { x: 0.5 } };
         Object.assign(db.document, { _type: "crew", links: [{ _key: key, url: "https://example.com", iconImage: icon }] });
         const data = basic({ ...shared, linkCount: "1", linkKey_0: key, linkUrl_0: "https://example.com", linkIconKeep_0: "image-original" });
-        expect(await saveCrew(null, data)).toEqual({ ok: true });
+        expect(await saveCrew(null, data)).toEqual({ ok: true, updatedFrom: "rev-1" });
         expect(db.document.links).toEqual([{ _key: key, url: "https://example.com", iconImage: icon }]);
         expect(client.assets.upload).not.toHaveBeenCalled();
     });

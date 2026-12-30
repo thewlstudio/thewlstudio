@@ -16,8 +16,9 @@ vi.mock("next/cache", () => ({ updateTag: tag, revalidatePath: invalidate }));
 vi.mock("@/lib/error-reporting", () => ({ reportError: report }));
 let existing: unknown;
 let fields: Raw;
-function form() {
+function form(revision = "original-revision") {
     const data = new FormData();
+    data.set("_rev", revision);
     for (const [key, value] of Object.entries(FALLBACK_SETTINGS)) data.set(key, value);
     data.set("dataJson", JSON.stringify(studioInfoPayload())); return data;
 }
@@ -68,14 +69,14 @@ describe.each([
         expect(client.create).not.toHaveBeenCalled(); expect(client.patch).not.toHaveBeenCalled(); expect(tag).not.toHaveBeenCalled();
     });
     it("SDK의 문서 없음 값인 undefined일 때만 고정 ID로 생성한다", async () => {
-        expect(await save(null, form())).toEqual({ ok: true });
+        expect(await save(null, form(""))).toEqual({ ok: true, updatedFrom: "" });
         expect(client.create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ _id: type, _type: type }));
         expect(client.patch).not.toHaveBeenCalled(); expect(client.getDocument).toHaveBeenCalledTimes(1);
         expect(tag).toHaveBeenCalledExactlyOnceWith(type); expect(invalidate.mock.calls).toEqual(paths);
     });
     it("정상 원본은 같은 조회 버전으로만 수정하고 부가 정보를 유지한다", async () => {
         existing = { ...doc(), extra: { preserve: true } }; const before = structuredClone(existing);
-        expect(await save(null, form())).toEqual({ ok: true }); expect(existing).toEqual(before);
+        expect(await save(null, form())).toEqual({ ok: true, updatedFrom: "original-revision" }); expect(existing).toEqual(before);
         expect(fields).not.toHaveProperty("extra"); expect(fields).not.toHaveProperty("_id"); expect(fields).not.toHaveProperty("_rev");
         expect(client.patch).toHaveBeenCalledExactlyOnceWith(type); expect(patch.ifRevisionId).toHaveBeenCalledExactlyOnceWith("original-revision");
         expect(client.getDocument).toHaveBeenCalledTimes(1); expect(client.create).not.toHaveBeenCalled();
@@ -84,7 +85,7 @@ describe.each([
     it("최초 생성이 겹치면 다른 요청의 문서를 패치로 덮어쓰지 않는다", async () => {
         const other = { ...doc(), _rev: "other-request", preserve: true };
         client.create.mockImplementation(async () => { existing = other; throw { statusCode: 409 }; });
-        expect(await save(null, form())).toMatchObject({ ok: false, error: expect.stringContaining("바뀌었어요") });
+        expect(await save(null, form(""))).toMatchObject({ ok: false, error: expect.stringContaining("바뀌었어요") });
         expect(existing).toBe(other); expect(client.create).toHaveBeenCalledTimes(1); expect(client.patch).not.toHaveBeenCalled();
         expect(client.getDocument).toHaveBeenCalledTimes(1); expect(tag).not.toHaveBeenCalled();
     });

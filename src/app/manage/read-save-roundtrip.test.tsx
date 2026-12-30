@@ -3,6 +3,10 @@ import { act, isValidElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateTag } from "next/cache";
+import ContactPage from "./contact/page";
+import StudioInfoPage from "./studio/info/page";
+import { FALLBACK_SETTINGS } from "@/lib/site-settings";
+import { FALLBACK_INFO } from "@/lib/studio-info";
 import SpacePage from "./studio/[id]/page";
 import CrewPage from "./crew/[id]/page";
 import WorkPage from "./works/[id]/page";
@@ -37,15 +41,18 @@ function data(node: ReactNode, type: unknown): unknown {
 }
 async function paint() {
     const params = { params: Promise.resolve({ id: "document" }) };
-    if (db.doc._type === "studioSpace") root.render(<SpaceForm data={data(await SpacePage(params), SpaceForm) as SpaceFormData} />);
+    if (db.doc._type === "siteSettings") root.render(await ContactPage());
+    else if (db.doc._type === "studioInfo") root.render(await StudioInfoPage());
+    else if (db.doc._type === "studioSpace") root.render(<SpaceForm data={data(await SpacePage(params), SpaceForm) as SpaceFormData} />);
     else if (db.doc._type === "work") root.render(<WorkForm data={data(await WorkPage(params), WorkForm) as WorkFormData} />);
     else if (db.doc._type === "instructor") root.render(<InstructorForm data={data(await InstructorPage(params), InstructorForm) as InstructorFormData} />);
     else root.render(<CrewForm data={data(await CrewPage(params), CrewForm) as CrewFormData} />);
 }
 async function changeInput(selector: string, value: string) {
     await act(async () => {
-        const input = host.querySelector<HTMLInputElement>(selector)!;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+        const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(input, value);
         input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 }
@@ -68,6 +75,7 @@ beforeEach(() => {
     db.doc = {}; db.fields = {}; db.removed = []; db.saves = 0; lastRefresh = undefined;
     client.fetch.mockImplementation(async () => {
         const raw = structuredClone(db.doc);
+        if (raw._type === "siteSettings" || raw._type === "studioInfo") return raw;
         if (raw._type === "work") return { ...raw, sourceSlug: raw.slug, slug: (raw.slug as Raw | undefined)?.current, sourceBlocks: raw.contentBlocks, imageUrl: null };
         if (raw._type === "studioSpace") return { ...raw, sourceImages: raw.images, sourcePrices: raw.prices, images: (raw.images as Raw[]).map((row) => ({ _key: row._key, url: row._key === "visible" ? "/visible.jpg" : null })) };
         if (raw._type === "instructor") return { ...raw, imageUrl: null, modalImageUrl: null, bgImageUrl: null };
@@ -87,6 +95,47 @@ beforeEach(() => {
     refresh.mockImplementation(() => { lastRefresh = paint(); return lastRefresh; });
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); });
+
+describe.each([
+    { type: "instructor", field: "instructorName", source: { instructorName: "강사", category: "VOCAL", subtitle: "수업", lessonInfo: "레슨", about: ["소개"], process: ["과정"] } },
+    { type: "crew", field: "name", source: { name: "CREW", koName: "크루", role: "역할", sections: [], links: [] } },
+    { type: "studioSpace", field: "name", source: { name: "ROOM", prices: [], features: ["장비"], notes: ["안내"], images: [] } },
+    { type: "siteSettings", field: "homeHeadline", source: FALLBACK_SETTINGS },
+    { type: "studioInfo", field: "membershipNote", source: FALLBACK_INFO },
+])("$type 페이지와 저장 폼의 버전 연결", ({ type, field, source }) => {
+    const revInputs = () => host.querySelectorAll<HTMLInputElement>('form[data-manage-form] input[type="hidden"][name="_rev"]');
+    beforeEach(async () => {
+        const id = type === "siteSettings" || type === "studioInfo" ? type : "document";
+        db.doc = { ...structuredClone(source), _id: id, _type: type, _rev: "v1" };
+        await act(paint);
+        expect(client.fetch.mock.calls[0][0]).toContain("_rev");
+        expect(revInputs()).toHaveLength(1);
+        expect(revInputs()[0].value).toBe("v1");
+    });
+    it("저장 후 자동으로 받은 버전으로 다음 변경을 저장한다", async () => {
+        for (const value of ["첫 수정", "다음 수정"]) {
+            await changeInput("#" + field, value);
+            await submit();
+            expect(db.doc[field]).toBe(value);
+            expect(revInputs()).toHaveLength(1);
+            expect(revInputs()[0].value).toBe(db.doc._rev);
+        }
+        expect(patch.ifRevisionId.mock.calls).toEqual([["v1"], ["v2"]]);
+        expect(refresh).toHaveBeenCalledTimes(2);
+    });
+    it("다른 창이 저장한 뒤에는 입력과 원래 버전, 이탈 보호를 유지한다", async () => {
+        await changeInput("#" + field, "내가 작성한 내용");
+        db.doc._rev = "other";
+        db.doc[field] = "먼저 저장된 값";
+        await submit();
+        expect(host.textContent).toContain("다른 창에서 먼저 수정되었어요.");
+        expect(host.textContent).toContain("저장하지 않은 변경사항");
+        expect(host.querySelector<HTMLInputElement>("#" + field)?.value).toBe("내가 작성한 내용");
+        expect(revInputs()[0].value).toBe("v1");
+        expect(client.patch).not.toHaveBeenCalled();
+        expect(refresh).not.toHaveBeenCalled();
+    });
+});
 
 describe("실제 조회 페이지→폼→저장→재조회 원본 보존", () => {
     it.each(["instructor", "crew", "work", "studioSpace"])("%s 커밋 응답이 불명확해도 성공 표시 없이 입력·dirty를 유지한다", async (type) => {
