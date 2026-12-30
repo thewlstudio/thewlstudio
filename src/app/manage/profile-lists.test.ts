@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveCrew, createCrew } from "./crew/actions";
 import { saveInstructor, createInstructor } from "./instructors/actions";
@@ -13,7 +14,7 @@ vi.mock("@/lib/manage-auth", () => ({ requireAuth: vi.fn(async () => {}) }));
 vi.mock("@/sanity/lib/writeClient", () => ({ getWriteClient: () => client }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: navigate }));
-const image = () => new File(["mock image"], "photo.png", { type: "image/png" });
+const image = () => pngFile("photo.png");
 function form(values: Record<string, string> = {}): FormData {
     const data = new FormData();
     for (const [name, value] of Object.entries({ documentId: "document", name: "CREW", koName: "크루", role: "역할", slug: "crew", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", ...values })) data.set(name, value);

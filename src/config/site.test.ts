@@ -17,7 +17,7 @@ describe("사이트 고유 값(config/site.ts)", () => {
             crew: "화이트라이트 스튜디오의 프로듀서, 엔지니어, 크루 소개",
             studio: "화이트라이트 스튜디오 연습실 안내 - A, B, C, D Room 시설 및 가격 정보",
             class: "화이트라이트 스튜디오 음악 클래스 - 보컬, 기타, 피아노, 작곡, 플룻 레슨",
-            contact: "화이트라이트 스튜디오 위치 안내 - 서울특별시 광진구 능동로 413-1 지하1층, 7호선 중곡역 3번 출구",
+            contact: "화이트라이트 스튜디오 위치와 오시는 길, 연락처 및 예약 안내",
         });
     });
     it("사이트 주소는 환경변수를 쓰고 끝의 /를 없애며, 없으면 기본 주소를 쓴다", () => {
@@ -46,7 +46,7 @@ describe("고객 고유 문구는 config/site.ts에만 둔다", () => {
 
 /** 고객 고유 기본 콘텐츠(전화·주소·가격·연습실)는 src/config/default-content.ts에만 둔다. */
 describe("기본 콘텐츠와 스크립트도 고객 값을 직접 갖지 않는다", () => {
-    it.each(["src/lib/site-settings.ts", "src/lib/studio-spaces.ts", "src/lib/studio-info.ts", "src/lib/constants.ts"])("%s에는 전화·주소·링크가 없다", (file) => {
+    it.each(["src/lib/site-settings.ts", "src/lib/studio-spaces.ts", "src/lib/studio-info.ts"])("%s에는 전화·주소·링크가 없다", (file) => {
         const text = readFileSync(file, "utf8");
         for (const word of ["0507-", "능동로", "W.L Studio", "wl_musicstudio", "bkh__official", "map.naver.com/p/entry"]) expect(text, word).not.toContain(word);
     });

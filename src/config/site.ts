@@ -41,5 +41,5 @@ export const SECTION_DESCRIPTIONS = {
     crew: `${SITE_NAME_KO}의 프로듀서, 엔지니어, 크루 소개`,
     studio: `${SITE_NAME_KO} 연습실 안내 - A, B, C, D Room 시설 및 가격 정보`,
     class: `${SITE_NAME_KO} 음악 클래스 - 보컬, 기타, 피아노, 작곡, 플룻 레슨`,
-    contact: `${SITE_NAME_KO} 위치 안내 - 서울특별시 광진구 능동로 413-1 지하1층, 7호선 중곡역 3번 출구`,
+    contact: `${SITE_NAME_KO} 위치와 오시는 길, 연락처 및 예약 안내`,
 } as const;

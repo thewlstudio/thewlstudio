@@ -419,7 +419,7 @@ function InstructorFormInner({
                 tour="form-photo"
                 step={2}
                 title="사진"
-                hint="사진은 총 3장이 필요해요. 바꾸고 싶은 것만 고르면 돼요. 위 미리보기에서 바로 확인하세요."
+                hint="목록 사진만 필수예요. 수정할 때는 바꾸고 싶은 사진만 고르세요."
             >
                 <div>
                     <p className="text-sm font-bold mb-1.5">
@@ -527,12 +527,11 @@ function InstructorFormInner({
                 <PhotoInput
                     name="bgImageFile"
                     label="배경 사진"
-                    whereText="목록 화면에서 이 강사 줄에 마우스를 올렸을 때"
-                    howText="흑백으로 흐릿하게, 오른쪽에 크게 깔리는 장식용 사진이에요. 화면에는 크게 표 안 나지만 필수 항목이에요."
+                    whereText="이전 디자인에서 쓰던 사진이에요. 현재 홈페이지에는 표시되지 않아요."
+                    howText="새로 고르지 않으면 기존 사진이 그대로 보관돼요."
                     currentUrl={data.bgImageUrl}
                     aspect="aspect-[3/4]"
                     previewClassName="grayscale opacity-60"
-                    required={isCreate}
                 />
             </Section>
 

@@ -5,7 +5,7 @@ import { workBySlugQuery, worksQuery, PUBLIC_VISIBILITY_PARAMS } from "@/sanity/
 import WorkDetailClient from "./WorkDetailClient";
 import { notFound } from "next/navigation";
 import { readPublicDetail } from "@/lib/public-detail-read";
-import { jsonLdDate, serializeJsonLd } from "@/lib/json-ld";
+import { detailBreadcrumbs, jsonLdDate, serializeJsonLd } from "@/lib/json-ld";
 import { decodePublicPageSlug, publicDetailPath, publicStaticParams } from "@/lib/public-routes";
 import { socialImageUrl } from "@/lib/sanity-image";
 import { publicPageMetadata } from "@/lib/public-metadata";
@@ -66,6 +66,10 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
                 dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
             />
             <WorkDetailClient initialWork={work} path={path} />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(detailBreadcrumbs(baseUrl, "works", path, work.title)) }}
+            />
         </>
     );
 }

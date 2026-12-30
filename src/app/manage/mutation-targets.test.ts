@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveInstructor, createInstructor, deleteInstructor, restoreInstructor, duplicateInstructor, moveInstructorOrder } from "./instructors/actions";
 import { saveCrew, createCrew, deleteCrew, restoreCrew, moveCrewOrder } from "./crew/actions";
@@ -30,7 +31,7 @@ function form(type: string, id = "target") {
     };
     for (const [key, value] of Object.entries(values)) data.set(key, value);
     if (["instructor", "crew", "work", "studioSpace"].includes(type)) {
-        const image = new File(["photo"], "photo.png", { type: "image/png" });
+        const image = pngFile("photo.png");
         if (type === "studioSpace") {
             data.set("listsJson", JSON.stringify(studioSpacePayload({ images: [{ _key: "new-photo" }] })));
             data.set("spaceImage_new-photo", image);
@@ -111,7 +112,7 @@ const creates = [
 function createForm(type: string) {
     const data = form(type);
     data.set("slug", "test-slug");
-    if (type === "instructor") data.set("bgImageFile", new File(["photo"], "bg.png", { type: "image/png" }));
+    if (type === "instructor") data.set("bgImageFile", pngFile("bg.png"));
     return data;
 }
 describe.each(creates)("$area 생성 후 갱신과 이동", ({ type, area, create }) => {
@@ -219,7 +220,7 @@ describe("새 문서 생성의 중복 배열 키 차단", () => {
         { label: "Crew 링크", type: "crew", create: createCrew, configure: (data: FormData) => {
             data.set("slug", "new-crew"); data.set("linkCount", "2");
             for (const i of [0, 1]) { data.set(`linkKey_${i}`, "same"); data.set(`linkUrl_${i}`, "https://example.com"); }
-            data.set("linkIconFile_0", new File(["photo"], "icon.png", { type: "image/png" }));
+            data.set("linkIconFile_0", pngFile("icon.png"));
         } },
         { label: "Studio 가격", type: "studioSpace", create: createSpace, configure: (data: FormData) => data.set("listsJson", JSON.stringify(studioSpacePayload({ prices: [{ _key: "same", label: "기본" }, { _key: "same", label: "회원" }], images: [{ _key: "new-photo" }] }))) },
         { label: "Studio 사진", type: "studioSpace", create: createSpace, configure: (data: FormData) => data.set("listsJson", JSON.stringify(studioSpacePayload({ images: [{ _key: "new-photo" }, { _key: "new-photo" }] }))) },
@@ -352,7 +353,7 @@ describe.each(areas)("$name의 정상 변경", (area) => {
     it("업로드 전에 종류를 확인하고, 저장 직전 충돌은 성공 처리하지 않는다", async () => {
         db.doc = { _id: "target", _type: area.type, _rev: "rev-1", images: [] };
         const data = form(area.type);
-        data.set("imageFile", new File(["photo"], "photo.png", { type: "image/png" }));
+        data.set("imageFile", pngFile("photo.png"));
         patch.commit.mockRejectedValue({ statusCode: 409 });
         const result = await area.save(null, data);
         expect(result).toMatchObject({ ok: false, error: expect.stringContaining("내용이 바뀌었어요") });

@@ -28,29 +28,32 @@ const infoQuery = `*[_type == "studioInfo" && _id == "studioInfo"][0]{
     amenities, cctvTitle, cctvDetail, dutyText, dutyWarning
 }`;
 
-export default async function StudioPage() {
-    let rooms: StudioSpaceData[];
-    let lobby: StudioSpaceData | null;
+async function readSpaces(): Promise<{ rooms: StudioSpaceData[]; lobby: StudioSpaceData | null }> {
     try {
         const spaces = readPublicList("studioSpace", await sanityFetch<unknown>({ query: spacesQuery, tags: ["studioSpace"] }));
-        rooms = spaces.filter((s) => s.kind !== "lobby");
-        lobby = spaces.find((s) => s.kind === "lobby") ?? null;
+        const rooms = spaces.filter((s) => s.kind !== "lobby");
+        const lobby = spaces.find((s) => s.kind === "lobby") ?? null;
+        return { rooms, lobby };
     } catch (err) {
         unstable_rethrow(err);
         // 조회에 실패했을 때만 예전 고정값으로 대체한다. (정상 조회에서 비어 있으면 비어 있는 그대로 보여준다)
         reportError("studio studioSpace 조회 실패 — 기본값으로 대체", err);
-        rooms = FALLBACK_ROOMS;
-        lobby = FALLBACK_LOBBY;
+        return { rooms: FALLBACK_ROOMS, lobby: FALLBACK_LOBBY };
     }
+}
 
+async function readInfo(): Promise<StudioInfo> {
     // 서비스·장비·멤버십·이용 안내: 문서가 없거나 조회에 실패하면 기존 고정값으로 대체한다
-    let info: StudioInfo;
     try {
-        info = readPublicStudioInfo(await sanityFetch<unknown>({ query: infoQuery, tags: ["studioInfo"] }));
+        return readPublicStudioInfo(await sanityFetch<unknown>({ query: infoQuery, tags: ["studioInfo"] }));
     } catch (err) {
         unstable_rethrow(err);
         reportError("studio studioInfo 조회 실패 — 기본값으로 대체", err);
-        info = FALLBACK_INFO;
+        return FALLBACK_INFO;
     }
+}
+
+export default async function StudioPage() {
+    const [{ rooms, lobby }, info] = await Promise.all([readSpaces(), readInfo()]);
     return <StudioClient rooms={rooms} lobby={lobby} info={info} />;
 }

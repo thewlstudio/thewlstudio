@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInstructor, duplicateInstructor } from "./instructors/actions";
 import { createCrew } from "./crew/actions";
@@ -19,7 +20,7 @@ const redirect = new Error("test redirect");
 function form() {
     const data = new FormData();
     for (const [key, value] of Object.entries({ instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0", ...FALLBACK_SETTINGS })) data.set(key, value);
-    for (const key of ["imageFile", "bgImageFile"]) data.set(key, new File(["mock"], "photo.png", { type: "image/png" }));
+    for (const key of ["imageFile", "bgImageFile"]) data.set(key, pngFile("photo.png"));
     data.set("listsJson", JSON.stringify(studioSpacePayload())); data.set("dataJson", JSON.stringify(studioInfoPayload())); return data;
 }
 beforeEach(() => {
@@ -31,6 +32,33 @@ beforeEach(() => {
     navigate.mockImplementation(() => { throw redirect; });
 });
 afterEach(() => vi.restoreAllMocks());
+it("강사 목록 사진만으로 생성하고 빈 배경 필드는 저장하지 않는다", async () => {
+    const data = form();
+    data.delete("bgImageFile");
+    await expect(createInstructor(null, data)).rejects.toBe(redirect);
+    expect(client.assets.upload).toHaveBeenCalledTimes(1);
+    expect(client.create).toHaveBeenCalledTimes(1);
+    const doc = client.create.mock.calls[0][0];
+    expect(doc.image.asset._ref).toBe("image-uploaded");
+    expect(doc).not.toHaveProperty("bgImage");
+    expect(navigate).toHaveBeenCalledWith("/manage/instructors/created?created=1");
+});
+it("강사 목록 사진까지 빠지면 목록 사진만 요청하고 업로드나 생성을 시작하지 않는다", async () => {
+    const data = form();
+    data.delete("bgImageFile");
+    data.delete("imageFile");
+    const result = await createInstructor(null, data);
+    expect(result).toMatchObject({ ok: false, fields: [{ id: "imageFile", label: "목록에 보이는 사진" }] });
+    expect(client.assets.upload).not.toHaveBeenCalled();
+    expect(client.create).not.toHaveBeenCalled();
+});
+it("강사 복제 시 기존 배경 사진과 자르기 정보를 그대로 보존한다", async () => {
+    const bgImage = { _type: "image", asset: { _type: "reference", _ref: "image-old" }, crop: { top: 0.1 } };
+    client.getDocument.mockResolvedValue({ _id: "source", _type: "instructor", _rev: "v1", instructorName: "원본", bgImage });
+    expect(await duplicateInstructor("source")).toEqual({ ok: true, newId: "created" });
+    expect(client.create.mock.calls[0][0]).toMatchObject({ bgImage, isActive: false });
+    expect(client.assets.upload).not.toHaveBeenCalled();
+});
 it("복제 결과가 원본 ID이면 새 문서 성공으로 처리하지 않는다", async () => {
     client.create.mockResolvedValue({ _id: "source", _type: "instructor", _rev: "v1" });
     expect(await duplicateInstructor("source")).toMatchObject({ ok: false, error: expect.stringContaining("목록") });

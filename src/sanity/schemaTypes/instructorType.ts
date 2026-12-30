@@ -91,11 +91,10 @@ export const instructorType = defineType({
         }),
         defineField({
             name: 'bgImage',
-            title: '우측 배경 은은한 이미지 (리스트 호버용)',
+            title: '이전 목록 배경 사진 (선택)',
             type: 'image',
-            description: '우측에 크게 나타나는 배경용 흑백/투명 이미지',
+            description: '기존 사진 보관용으로 현재 홈페이지에는 표시되지 않습니다.',
             options: { hotspot: true },
-            validation: (Rule) => Rule.required(),
         }),
         // ⚠️ 아래 두 필드는 화면 렌더링에 사용되지 않는다 (ClassClient가 참조하지 않음).
         // 기존 데이터 보존을 위해 남겨두되 입력 UI에서는 숨긴다.

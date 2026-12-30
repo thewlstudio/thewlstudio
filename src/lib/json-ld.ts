@@ -3,6 +3,23 @@ export function serializeJsonLd(value: Record<string, unknown>): string {
     return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
+export function organizationId(baseUrl: string) {
+    return `${baseUrl}/#organization`;
+}
+
+/** path는 publicDetailPath가 만든 값이다. CMS slug를 다시 인코딩하지 않는다. */
+export function detailBreadcrumbs(baseUrl: string, area: "works" | "crew", path: string, title: string) {
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+            { "@type": "ListItem", position: 1, name: "홈", item: baseUrl },
+            { "@type": "ListItem", position: 2, name: area.toUpperCase(), item: `${baseUrl}/${area}` },
+            { "@type": "ListItem", position: 3, name: title, item: `${baseUrl}${path}` },
+        ],
+    };
+}
+
 /** 표시용 날짜는 그대로 두고, 구조화 데이터에만 유효한 ISO 날짜를 전달한다. */
 export function jsonLdDate(value: unknown): string | undefined {
     if (typeof value !== "string") return undefined;

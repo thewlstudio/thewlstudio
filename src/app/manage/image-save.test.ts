@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveWork } from "./works/actions";
 import { saveSpace } from "./studio/actions";
@@ -55,7 +56,7 @@ function basic(values: Record<string, string>) {
     }
     return data;
 }
-const imageFile = () => new File(["image bytes"], "test.png", { type: "image/png" });
+const imageFile = () => pngFile("test.png");
 type Image = { _key: string; image?: { asset: { _ref: string } }; asset?: { _ref: string } };
 
 beforeEach(() => {
@@ -66,6 +67,15 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("실제 서버 액션의 이미지 연속 저장", () => {
+    it("배경 사진을 선택하지 않은 강사 수정은 이전 이미지 참조와 자르기를 보존한다", async () => {
+        const bgImage = { _type: "image", asset: { _type: "reference", _ref: "image-old" }, crop: { top: 0.1 } };
+        Object.assign(db.document, { _type: "instructor", bgImage });
+        const data = basic({ instructorName: "수정", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "안내", process: "과정" });
+        data.set("bgImageFile", new File([], ""));
+        expect(await saveInstructor(null, data)).toEqual({ ok: true });
+        expect(db.document).toMatchObject({ instructorName: "수정", bgImage });
+        expect(client.assets.upload).not.toHaveBeenCalled();
+    });
     it("Works — 첫 업로드 뒤 발급된 키로 두 번째 저장하면 파일 없이 이미지가 보존된다", async () => {
         const first = basic({ title: "작품", artist: "아티스트", releaseDate: "2026-10-26", blocksJson: JSON.stringify([{ _key: "new-photo", _type: "imageBlock", caption: "사진" }]) });
         first.set("blockImage_new-photo", imageFile());

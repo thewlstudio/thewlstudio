@@ -7,7 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CrewDetailClient from "./CrewDetailClient";
 import { readPublicDetail } from "@/lib/public-detail-read";
-import { serializeJsonLd } from "@/lib/json-ld";
+import { detailBreadcrumbs, organizationId, serializeJsonLd } from "@/lib/json-ld";
 import { decodePublicPageSlug, publicDetailPath, publicStaticParams } from "@/lib/public-routes";
 import { socialImageUrl } from "@/lib/sanity-image";
 import { publicPageMetadata } from "@/lib/public-metadata";
@@ -63,6 +63,7 @@ export default async function CrewDetailPage({ params }: Props) {
         url: `${baseUrl}${path}`,
         worksFor: {
             "@type": "Organization",
+            "@id": organizationId(baseUrl),
             name: SITE_NAME,
             url: baseUrl,
         },
@@ -79,6 +80,10 @@ export default async function CrewDetailPage({ params }: Props) {
                 <CrewDetailClient member={member} path={path} />
                 <Footer />
             </main>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(detailBreadcrumbs(baseUrl, "crew", path, member.name)) }}
+            />
         </>
     );
 }

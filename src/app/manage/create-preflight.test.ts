@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInstructor, duplicateInstructor } from "./instructors/actions";
 import { createCrew } from "./crew/actions";
@@ -20,7 +21,7 @@ const redirect = new Error("test redirect");
 function form(type: string): FormData {
     const data = new FormData();
     for (const [key, value] of Object.entries({ instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "1", linkUrl_0: "https://example.com" })) data.set(key, value);
-    for (const key of ["imageFile", "bgImageFile", "linkIconFile_0", "spaceImage_new-photo"]) data.set(key, new File(["mock image"], "photo.png", { type: "image/png" }));
+    for (const key of ["imageFile", "bgImageFile", "linkIconFile_0", "spaceImage_new-photo"]) data.set(key, pngFile("photo.png"));
     if (type === "studioSpace") data.set("listsJson", JSON.stringify(studioSpacePayload({ images: [{ _key: "new-photo" }] })));
     return data;
 }

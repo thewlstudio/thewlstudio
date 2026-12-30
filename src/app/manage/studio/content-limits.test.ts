@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveSpace, createSpace } from "./actions";
 import { saveStudioInfo } from "./info/actions";
@@ -71,7 +72,7 @@ function spaceForm(values: Raw, lists: boolean): FormData {
     const payload = studioSpacePayload({ images: [{ _key: "new-photo" }], ...(lists ? values : {}) });
     form.set("listsJson", JSON.stringify(payload));
     if (!lists) for (const [key, value] of Object.entries(values)) form.set(key, String(value));
-    for (const image of payload.images as { _key: string }[]) form.set(`spaceImage_${image._key}`, new File(["mock image"], "photo.png", { type: "image/png" }));
+    for (const image of payload.images as { _key: string }[]) form.set(`spaceImage_${image._key}`, pngFile("photo.png"));
     return form;
 }
 function noWrites() {

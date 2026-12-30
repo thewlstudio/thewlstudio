@@ -4,7 +4,7 @@ import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { getSiteSettings } from "@/lib/site-settings-server";
-import { serializeJsonLd } from "@/lib/json-ld";
+import { organizationId, serializeJsonLd } from "@/lib/json-ld";
 import SkipLink from "@/components/SkipLink";
 import PageNavigationFocus from "@/components/PageNavigationFocus";
 import PreviewBanner from "@/components/PreviewBanner";
@@ -70,6 +70,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "Organization",
+            "@id": organizationId(baseUrl),
             name: SITE_NAME,
             alternateName: SITE_NAME_KO,
             url: baseUrl,
@@ -78,6 +79,17 @@ export default async function RootLayout({
             // 자유 입력 주소를 시·구로 추측 분할하지 않고 공개된 전체 주소를 전달한다.
             address: { "@type": "PostalAddress", streetAddress: settings.addressKo },
             telephone: settings.phone,
+          }) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": `${baseUrl}/#website`,
+            url: baseUrl,
+            name: SITE_NAME,
+            publisher: { "@id": organizationId(baseUrl) },
           }) }}
         />
         <SiteSettingsProvider value={settings}>

@@ -30,7 +30,7 @@ export type Instructor = {
     image: SanityImage;
     imagePosition?: string;
     modalImage?: SanityImage;
-    bgImage: SanityImage;
+    bgImage?: SanityImage | null;
     bgScale?: string;
     bgPosition?: string;
     subtitle: string;

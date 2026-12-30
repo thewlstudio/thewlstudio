@@ -5,7 +5,12 @@ import type { getWriteClient } from "@/sanity/lib/writeClient";
 
 const upload = vi.fn();
 const client = { assets: { upload } } as unknown as ReturnType<typeof getWriteClient>;
-const photo = (size = 5, name = "photo.png", type = "image/png") => new File([new Uint8Array(size)], name, { type });
+const png = Buffer.from("89504e470d0a1a0a", "hex");
+const photo = (size = 12, name = "photo.png", type = "image/png") => {
+    const bytes = new Uint8Array(size);
+    bytes.set(png.subarray(0, size));
+    return new File([bytes], name, { type });
+};
 beforeEach(() => { upload.mockReset(); upload.mockResolvedValue({ _id: "image-test" }); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => vi.restoreAllMocks());
 
@@ -53,9 +58,38 @@ describe("공통 서버 이미지 업로드", () => {
         expect(upload.mock.calls[0][1].byteLength).toBe(MAX_MANAGE_IMAGE_BYTES);
         expect(upload.mock.calls[0][2]).toEqual({ filename: "원본.png" });
     });
-    it.each(["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"])("기존 %s 입력을 임의로 변환하거나 형식 제한을 추가하지 않는다", async (type) => {
-        await uploadImageIfPresent(client, photo(5, "photo", type));
+    const ftyp = (major: string, brand = "mif1") => Buffer.from("\0\0\0\x14ftyp" + major + "\0\0\0\0" + brand);
+    it.each([
+        ["image/png", png], ["image/jpeg", Buffer.from("ffd8ffe1", "hex")],
+        ["image/webp", Buffer.from("RIFF0000WEBPVP8 ")], ["image/gif", Buffer.from("GIF87a")],
+        ["image/gif", Buffer.from("GIF89a")], ["image/avif", ftyp("avif")],
+        ["image/avif", ftyp("mif1", "avif")], ["image/heic", ftyp("heic")],
+        ["image/heif", ftyp("mif1", "heix")], ["image/heif-sequence", ftyp("msf1", "hevc")],
+        ["image/tiff", Buffer.from("49492a00", "hex")], ["image/bmp", Buffer.from("BM00")],
+        ["image/svg+xml", Buffer.from('<?xml version="1.0"?>\n<!--vector--><svg xmlns="http://www.w3.org/2000/svg"/>')],
+    ] as const)("기존 %s 입력은 원본 이름·바이트를 유지한다 #%#", async (type, bytes) => {
+        await uploadImageIfPresent(client, new File([new Uint8Array(bytes)], "photo", { type }));
         expect(upload).toHaveBeenCalledTimes(1);
+        expect(upload).toHaveBeenCalledWith("image", bytes, { filename: "photo" });
+    });
+    it.each([
+        ["WebP", Buffer.from("RIFF0000WEBPVP8 ")], ["HEIC", ftyp("heic")], ["PNG", png],
+    ] as const)(".jpg로 저장된 %s도 정상 이미지로 받아 원본을 전달한다", async (_, bytes) => {
+        const file = new File([new Uint8Array(bytes)], "photo.jpg", { type: "image/jpeg" });
+        await uploadImageIfPresent(client, file);
+        expect(upload).toHaveBeenCalledWith("image", bytes, { filename: "photo.jpg" });
+    });
+    it.each([
+        ["image/png", Buffer.from("fake")], ["image/jpeg", Buffer.from("<html><body>test</body></html>")],
+        ["image/jpeg", Buffer.from("%PDF-1.7")], ["image/jpeg", Buffer.from("MZ0000")],
+        ["image/webp", Buffer.from("RIFF0000WAVE")],
+        ["image/gif", Buffer.from("GIF00a")], ["image/avif", ftyp("isom", "mp42")],
+        ["image/heic", ftyp("mp42", "isom")], ["image/avif", ftyp("avif").subarray(0, 13)],
+        ["image/svg+xml", Buffer.from("<html><svg/></html>")], ["image/other", Buffer.from("fake")],
+    ] as const)("%s 위조·잘린 파일은 원격 업로드 전에 거절한다 #%#", async (type, bytes) => {
+        const file = new File([new Uint8Array(bytes)], "photo.png", { type });
+        await expect(uploadImageIfPresent(client, file)).rejects.toThrow("사진을 올리지 못했어요");
+        expect(upload).not.toHaveBeenCalled();
     });
     it("API 오류는 한 번만 전송하고 원문을 노출하지 않는 안내로 바꾼다", async () => {
         upload.mockRejectedValue(Object.assign(new Error("private upstream details"), { statusCode: 422 }));
@@ -78,7 +112,7 @@ describe("업로드 전 전체 폼 검사", () => {
         expect(() => validateManageUploadForm(data)).toThrow("중복"); expect(read).not.toHaveBeenCalled(); expect(upload).not.toHaveBeenCalled();
     });
     it("실제 multipart 직렬화·역직렬화 뒤의 File도 동일하게 검증한다", async () => {
-        const data = new FormData(); data.set("imageFile", photo(5, "multipart.png"));
+        const data = new FormData(); data.set("imageFile", photo(12, "multipart.png"));
         const parsed = await new Request("http://upload.test", { method: "POST", body: data }).formData();
         expect(() => validateManageUploadForm(parsed)).not.toThrow();
         await uploadImageIfPresent(client, parsed.get("imageFile"));

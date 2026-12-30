@@ -374,6 +374,14 @@ describe("6개 관리 폼의 실패 복구", () => {
         await input(id, "버릴 추가 수정"); await click("변경 버리기"); expect(field(id).value).toBe("최근 저장값");
         await input(id, "다음 저장"); await submit(); expect(save).toHaveBeenCalledTimes(2);
     });
+    it("신규 강사 폼은 목록 사진만 필수로 안내한다", async () => {
+        await render(cloneElement(cases[0].node, { mode: "create" }));
+        expect((field("imageFile") as HTMLInputElement).required).toBe(true);
+        expect((field("modalImageFile") as HTMLInputElement).required).toBe(false);
+        expect((field("bgImageFile") as HTMLInputElement).required).toBe(false);
+        expect(host.textContent).not.toContain("마우스를 올렸을 때");
+        expect(host.textContent).not.toContain("총 3장");
+    });
     it("강사 사진별 자르기 버튼은 해당 사진 입력 옆에 하나씩만 있다", async () => {
         await render(cases[0].node);
         for (const id of ["imageFile", "modalImageFile", "bgImageFile"]) {

@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveInstructor, createInstructor } from "./instructors/actions";
 import { saveCrew, createCrew } from "./crew/actions";
@@ -15,7 +16,7 @@ vi.mock("@/lib/manage-auth", () => ({ requireAuth: vi.fn(async () => {}) }));
 vi.mock("@/sanity/lib/writeClient", () => ({ getWriteClient: () => client }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: navigate }));
-const file = () => new File(["mock"], "photo.png", { type: "image/png" });
+const file = () => pngFile("photo.png");
 const source = () => ({ _type: "image", asset: { _type: "reference", _ref: "image-original" }, crop: { top: 0.1 }, custom: "원본" });
 function form() {
     const data = new FormData();

@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveSpace, createSpace } from "./actions";
 import { saveStudioInfo } from "./info/actions";
@@ -39,7 +40,7 @@ afterEach(() => vi.restoreAllMocks());
 function form(jsonName: string, value: string | undefined): FormData {
     const data = new FormData(); data.set("documentId", "room"); data.set("name", "ROOM A");
     if (value !== undefined) data.set(jsonName, value);
-    data.set("spaceImage_new-photo", new File(["mock image"], "photo.png", { type: "image/png" }));
+    data.set("spaceImage_new-photo", pngFile("photo.png"));
     return data;
 }
 function noWrites() {

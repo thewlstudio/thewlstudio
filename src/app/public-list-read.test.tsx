@@ -26,6 +26,22 @@ function nodes(node: ReactNode): ReactElement<Record<string, unknown>>[] {
     return Children.toArray(node).flatMap((child) => isValidElement<Record<string, unknown>>(child) ? [child, ...nodes(child.props.children as ReactNode)] : []);
 }
 function props(node: ReactNode, key: string) { return nodes(node).find((child) => Object.hasOwn(child.props, key))!.props; }
+it("배경 사진 필드가 없는 신규 강사와 기존 강사를 함께 표시한다", async () => {
+    const rows = [{ _id: "new", instructorName: "신규", category: "VOCAL", image: null }, instructor];
+    read.mockResolvedValue(rows);
+    expect(props(await ClassPage(), "initialInstructors").initialInstructors).toEqual(rows);
+    expect(report).not.toHaveBeenCalled();
+});
+it("Studio 공간 조회를 기다리지 않고 안내 조회도 시작한다", async () => {
+    let release!: (value: unknown[]) => void;
+    read.mockReturnValueOnce(new Promise((resolve) => { release = resolve; })).mockResolvedValueOnce(null);
+    const pending = StudioPage();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls.map(([options]) => options.tags)).toEqual([["studioSpace"], ["studioInfo"]]);
+    release([]);
+    const node = await pending;
+    expect(props(node, "rooms")).toMatchObject({ rooms: [], lobby: null, info: FALLBACK_INFO });
+});
 const areas = [
     { area: "Works", run: () => WorksPage({ searchParams: Promise.resolve({}) }), key: "initialWorks", row: work },
     { area: "Crew", run: () => CrewPage(), key: "members", row: crew },
@@ -122,7 +138,11 @@ describe("Studio 목록·안내의 기존 대체 정책과 오류 구분", () =>
     it.each(["studioSpace", "studioInfo"])("%s의 프레임워크 중단 신호를 예비 데이터로 삼키지 않는다", async (tag) => {
         let signal: unknown;
         try { notFound(); } catch (error) { signal = error; }
-        read.mockImplementation(async ({ tags }: { tags: string[] }) => { if (tags[0] === tag) throw signal; return []; });
+        read.mockImplementation(async ({ tags }: { tags: string[] }) => {
+            if (tags[0] === tag) throw signal;
+            // 병렬로 시작한 다른 조회는 정상 응답을 준다. 안내는 목록이 아닌 단일 문서다.
+            return tags[0] === "studioInfo" ? null : [];
+        });
         await expect(StudioPage()).rejects.toBe(signal);
         expect(report).not.toHaveBeenCalled();
     });

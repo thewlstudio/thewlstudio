@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveWork } from "./works/actions";
 import { saveCrew } from "./crew/actions";
@@ -40,7 +41,7 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     beforeEach(() => { db.doc = { _id: "doc", _type: area.type, _rev: "v1", slug: { current: "slug" }, [area.source]: [area.valid], links: [] }; });
     it.each(["", "{bad", "null", "1", "{}", "[null]", "[[]]"])("잘못된 JSON #%#는 사진·본문·revision을 바꾸지 않는다", async (raw) => {
         const before = JSON.stringify(db.doc); const data = form(); data.set(area.json, raw);
-        data.set("imageFile", new File(["mock image"], "photo.png", { type: "image/png" }));
+        data.set("imageFile", pngFile("photo.png"));
         const result = await area.save(null, data);
         expect(result).toMatchObject({ ok: false, fields: [{ id: area.field }] });
         noWrites(); expect(JSON.stringify(db.doc)).toBe(before);
@@ -57,9 +58,9 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     it("서버 원본의 추가 정보가 빠지는 본문 재작성은 업로드·패치 전에 차단한다", async () => {
         db.doc[area.source] = [{ ...area.valid, custom: "PRIVATE_EXTRA_VALUE" }];
         const original = JSON.stringify(db.doc); const data = form(); data.set(area.json, JSON.stringify([area.valid]));
-        data.set("imageFile", new File(["mock"], "photo.png", { type: "image/png" }));
+        data.set("imageFile", pngFile("photo.png"));
         data.set("linkCount", "1"); data.set("linkUrl_0", "https://example.com");
-        data.set("linkIconFile_0", new File(["mock"], "icon.png", { type: "image/png" }));
+        data.set("linkIconFile_0", pngFile("icon.png"));
         const result = await area.save(null, data);
         expect(result).toMatchObject({ ok: false, fields: [{ id: area.field }] }); expect(JSON.stringify(result)).not.toContain("PRIVATE_EXTRA_VALUE");
         noWrites(); expect(JSON.stringify(db.doc)).toBe(original);
@@ -80,9 +81,9 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     it("잘못된 뒤쪽 본문 때문에 앞쪽 사진·링크 아이콘도 업로드하지 않는다", async () => {
         const data = form();
         data.set(area.json, JSON.stringify(area.type === "work" ? [{ _key: "new-photo", _type: "imageBlock", caption: "" }, { _type: "descriptionBlock", paragraphs: null }] : [{ ...area.valid, text: null }]));
-        data.set("blockImage_new-photo", new File(["mock"], "photo.png", { type: "image/png" }));
+        data.set("blockImage_new-photo", pngFile("photo.png"));
         data.set("linkCount", "1"); data.set("linkUrl_0", "https://example.com");
-        data.set("linkIconFile_0", new File(["mock"], "icon.png", { type: "image/png" }));
+        data.set("linkIconFile_0", pngFile("icon.png"));
         expect(await area.save(null, data)).toMatchObject({ ok: false, fields: [{ id: area.field }] }); noWrites();
     });
 });

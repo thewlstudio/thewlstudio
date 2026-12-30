@@ -193,10 +193,9 @@ export async function createInstructor(
         const bgImageFile = formData.get("bgImageFile") as File | null;
         const modalImageFile = formData.get("modalImageFile") as File | null;
 
-        // 목록 사진 / 배경 사진은 CMS 스키마상 필수 항목이다
+        // 목록 사진만 필수다. 이전 디자인의 배경 사진은 선택한 경우에만 저장한다.
         const missingImages: FieldError[] = [];
         if (!imageFile || imageFile.size === 0) missingImages.push({ id: "imageFile", label: "목록에 보이는 사진" });
-        if (!bgImageFile || bgImageFile.size === 0) missingImages.push({ id: "bgImageFile", label: "배경 사진" });
         if (missingImages.length > 0) {
             return {
                 ok: false,
@@ -221,7 +220,7 @@ export async function createInstructor(
                 current: generateInstructorSlug(String(parsed.fields.instructorName ?? "")),
             },
             image,
-            bgImage,
+            ...(bgImage ? { bgImage } : {}),
             ...(modalImage ? { modalImage } : {}),
         });
         documentId = created;

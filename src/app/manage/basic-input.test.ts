@@ -1,3 +1,4 @@
+import { pngFile } from "@/test/image-file";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveInstructor, createInstructor } from "./instructors/actions";
 import { saveCrew, createCrew } from "./crew/actions";
@@ -36,8 +37,8 @@ function form(type: string): FormData {
     };
     if (type === "siteSettings") Object.assign(values, FALLBACK_SETTINGS);
     for (const [name, value] of Object.entries(values)) data.set(name, value);
-    data.set("imageFile", new File(["mock"], "photo.png", { type: "image/png" }));
-    data.set("bgImageFile", new File(["mock"], "bg.png", { type: "image/png" }));
+    data.set("imageFile", pngFile("photo.png"));
+    data.set("bgImageFile", pngFile("bg.png"));
     return data;
 }
 function noWrites() {

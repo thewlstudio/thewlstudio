@@ -20,10 +20,10 @@ type Props = { children?: ReactNode; type?: string; dangerouslySetInnerHTML?: { 
 function elements(node: ReactNode): ReactElement<Props>[] {
     return Children.toArray(node).flatMap((child) => isValidElement<Props>(child) ? [child, ...elements(child.props.children)] : []);
 }
-function scriptMarkup(node: ReactNode) {
+function scriptMarkup(node: ReactNode, index = 0) {
     const scripts = elements(node).filter((child) => child.type === "script" && child.props.type === "application/ld+json");
-    expect(scripts).toHaveLength(1);
-    return scripts[0].props.dangerouslySetInnerHTML!.__html;
+    expect(scripts).toHaveLength(2);
+    return scripts[index].props.dangerouslySetInnerHTML!.__html;
 }
 const jsonLd = (node: ReactNode) => JSON.parse(scriptMarkup(node));
 
@@ -44,6 +44,34 @@ describe("실제 서버 컴포넌트의 구조화 데이터", () => {
         expect(data.address).not.toHaveProperty("addressLocality");
         expect(getSettings).toHaveBeenCalledTimes(1);
         expect(settings.addressKo).toBe("검증용 변경 주소 12 지하1층");
+    });
+    it("조직과 웹사이트의 발행자를 같은 절대 식별자로 연결한다", async () => {
+        vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://studio.example///");
+        const root = await RootLayout({ children: null });
+        expect(jsonLd(root)["@id"]).toBe("https://studio.example/#organization");
+        expect(JSON.parse(scriptMarkup(root, 1))).toMatchObject({
+            "@context": "https://schema.org", "@type": "WebSite", "@id": "https://studio.example/#website",
+            url: "https://studio.example", publisher: { "@id": jsonLd(root)["@id"] },
+        });
+    });
+    it.each(["works", "crew"] as const)("%s의 경로는 홈·목록·상세 순이며 제목은 안전하게 복원된다", async (area) => {
+        const base = "https://studio.example/site";
+        vi.stubEnv("NEXT_PUBLIC_SITE_URL", base + "/");
+        const title = "테스트 </script><script>제목";
+        fetchDetail.mockResolvedValue(area === "works" ? { title, artist: "가수" } : { name: title, role: "작곡", koName: "작곡가" });
+        const slug = encodeURIComponent("한글@100%");
+        const node = await (area === "works" ? WorkPage : CrewPage)({ params: Promise.resolve({ slug }) });
+        const markup = scriptMarkup(node, 1);
+        expect(markup).not.toContain("<");
+        expect(JSON.parse(markup)).toEqual({
+            "@context": "https://schema.org", "@type": "BreadcrumbList",
+            itemListElement: [
+                { "@type": "ListItem", position: 1, name: "홈", item: base },
+                { "@type": "ListItem", position: 2, name: area.toUpperCase(), item: `${base}/${area}` },
+                { "@type": "ListItem", position: 3, name: title, item: `${base}/${area}/${slug}` },
+            ],
+        });
+        if (area === "crew") expect(jsonLd(node).worksFor["@id"]).toBe(`${base}/#organization`);
     });
     it("설정 기본값도 같은 구조로 전달한다", async () => {
         const data = jsonLd(await RootLayout({ children: null }));
