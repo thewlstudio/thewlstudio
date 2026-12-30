@@ -8,7 +8,6 @@ import { FALLBACK_SETTINGS } from "@/lib/site-settings";
 import type { WorkDetail } from "@/types/sanity";
 
 const { getSettings, fetchDetail } = vi.hoisted(() => ({ getSettings: vi.fn(), fetchDetail: vi.fn() }));
-vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-variable", className: "font-class" }) }));
 vi.mock("@/lib/site-settings-server", () => ({ getSiteSettings: getSettings }));
 vi.mock("@/sanity/lib/client", () => ({ sanityFetch: fetchDetail, client: { fetch: vi.fn() } }));
 vi.mock("./works/[slug]/WorkDetailClient", () => ({ default: () => null }));

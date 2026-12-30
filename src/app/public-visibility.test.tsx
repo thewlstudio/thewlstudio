@@ -25,7 +25,6 @@ vi.mock("./works/[slug]/WorkDetailClient", () => ({ default: () => null }));
 vi.mock("./crew/[slug]/CrewDetailClient", () => ({ default: () => null }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
-vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-variable", className: "font-class" }) }));
 
 const clock = Date.parse("2026-11-06T00:00:00Z");
 const secret = "test-only-public-visibility-secret";

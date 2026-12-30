@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import "./fonts.css";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
@@ -11,13 +11,6 @@ import PreviewBanner from "@/components/PreviewBanner";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_NAME_KO, getSiteUrl } from "@/config/site";
 import { PUBLIC_LOGO, PUBLIC_SHARE_IMAGE } from "@/lib/public-metadata";
 import { isManagedPreview } from "@/lib/manage-preview";
-
-const pretendard = localFont({
-  src: "../../public/fonts/PretendardVariable.woff2",
-  display: "swap",
-  weight: "45 920",
-  variable: "--font-pretendard",
-});
 
 const baseMetadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -63,7 +56,7 @@ export default async function RootLayout({
   const baseUrl = getSiteUrl();
   return (
     <html lang="ko">
-      <body className={`${pretendard.variable} ${pretendard.className} min-h-screen bg-black text-white selection:bg-white selection:text-black`}>
+      <body className="min-h-screen bg-black text-white selection:bg-white selection:text-black">
         <SkipLink />
         <script
           type="application/ld+json"

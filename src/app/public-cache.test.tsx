@@ -9,7 +9,6 @@ import { getSiteSettings } from "@/lib/site-settings-server";
 
 const { read } = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/sanity/lib/client", () => ({ sanityFetch: read }));
-vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-variable", className: "font-class" }) }));
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("./class/ClassClient", () => ({ default: () => null }));
