@@ -52,6 +52,7 @@ function WorkFormInner({ data, mode, onDiscard, session }: { data: WorkFormData;
         <form data-manage-form noValidate action={formAction} onChange={markDirty} onSubmit={validateOnSubmit} className="space-y-5 pb-32">
             <fieldset disabled={isPending} aria-busy={isPending} className="contents">
             <input type="hidden" name="documentId" value={data._id} />
+            {!isCreate && <input type="hidden" name="_rev" value={data._rev ?? ""} />}
             <input type="hidden" name="isActive" value={isActive ? "true" : "false"} />
 
             <ErrorSummary fields={summaryFields} summaryRef={summaryRef} />
@@ -78,7 +79,7 @@ function WorkFormInner({ data, mode, onDiscard, session }: { data: WorkFormData;
                 </div>
             </div>
 
-            <Section step={1} title="기본 정보" help="**공개/비공개**로 홈페이지 표시를 바꿔요. **발매일**을 달력에서 고르면 목록이 최신순으로 자동 정렬돼요. 홈페이지 주소(영문)는 만든 뒤에 **바꿀 수 없어요**.">
+            <Section step={1} title="기본 정보" help="**공개** 또는 **홈페이지에서 숨김**을 선택하세요. **발매일**을 달력에서 고르면 목록이 최신순으로 자동 정렬돼요. 홈페이지 주소(영문)는 만든 뒤에 **바꿀 수 없어요**.">
                 <VisibilityField isActive={isActive} where="홈페이지 Works 목록" onChange={(v) => { setIsActive(v); markDirty(); }} />
 
                 <Field label="앨범(작품) 제목" htmlFor="title" required>

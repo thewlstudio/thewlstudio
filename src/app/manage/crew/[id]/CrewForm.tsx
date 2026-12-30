@@ -86,7 +86,7 @@ function CrewFormInner({ data, mode, onDiscard, session }: { data: CrewFormData;
                 </div>
             </div>
 
-            <Section step={1} title="기본 정보" help="**공개/비공개**로 홈페이지 표시를 바꿔요. 비공개로 두면 내용은 남고 홈페이지에서만 숨겨져요. **홈페이지 주소(영문)**는 만든 뒤에 바꿀 수 없어요.">
+            <Section step={1} title="기본 정보" help="**홈페이지에서 숨김**을 선택해도 내용은 그대로 남아요. **홈페이지 주소(영문)**는 만든 뒤에 바꿀 수 없어요.">
                 <VisibilityField isActive={isActive} where="홈페이지 크루 목록" onChange={(v) => { setIsActive(v); markDirty(); }} />
 
                 <Field label="영문 이름" htmlFor="name" required hint="예: Baek Kwang-heum">

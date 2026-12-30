@@ -30,7 +30,7 @@ const main = (type: string) => type === "instructor" ? "instructorName" : type =
 function form(type: string): FormData {
     const data = new FormData();
     const values: Record<string, string> = {
-        documentId: "document", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정",
+        _rev: "v1", documentId: "document", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정",
         portfolioUrl: "https://example.com", portfolioText: "작업 설명", portfolioBtn: "듣기", imagePosition: "object-top", isActive: "false",
         name: "이름", koName: "한글", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", youtubeUrl: "https://example.com", instagramId: "studio", instagramUrl: "https://instagram.com/studio", linkCount: "0", kind: "room", description: "공간 설명",
         listsJson: JSON.stringify(studioSpacePayload()), sectionsJson: "[]", blocksJson: "[]", dataJson: JSON.stringify(studioInfoPayload()),
@@ -71,21 +71,21 @@ describe.each(areas)("$type 기본 입력", ({ type, save, create, fields, optio
             expect(await action.run(null, data)).toMatchObject({ ok: false, fields: [{ id: field === "documentId" ? main(type) : targets[field] ?? field }] });
             noWrites(); expect(db.doc).toEqual(before);
         });
-        it.each(["", "TRUE", "0", "false "])(`${action.label} — 잘못된 공개 값 #%#를 비공개로 추측하지 않는다`, async (value) => {
+        it.each(["", "TRUE", "0", "false "])(`${action.label} — 잘못된 공개 값 #%#를 숨김으로 추측하지 않는다`, async (value) => {
             const data = form(type); data.set("isActive", value);
             expect(await action.run(null, data)).toMatchObject({ ok: false, fields: [{ id: "visibility" }] }); noWrites();
         });
     }
-    it("수정에서 공개 상태가 생략되면 비공개 원본을 공개하지 않는다", async () => {
-        const data = form(type); data.delete("isActive"); expect(await save(null, data)).toEqual({ ok: true });
+    it("수정에서 공개 상태가 생략되면 숨긴 원본을 공개하지 않는다", async () => {
+        const data = form(type); data.delete("isActive"); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true });
         expect(db.fields).not.toHaveProperty("isActive"); expect(db.doc.isActive).toBe(false);
     });
     it.each(optional)("수정에서 선택 %s가 생략되면 원본을 유지한다", async (field) => {
-        const before = db.doc[field]; const data = form(type); data.delete(field); expect(await save(null, data)).toEqual({ ok: true });
+        const before = db.doc[field]; const data = form(type); data.delete(field); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true });
         expect(db.fields).not.toHaveProperty(field); expect(db.unset).not.toContain(field); expect(db.doc[field]).toEqual(before);
     });
     it.each(["true", "false"])("공개 상태 %s의 명시적 변경은 유지한다", async (value) => {
-        const data = form(type); data.set("isActive", value); expect(await save(null, data)).toEqual({ ok: true }); expect(db.doc.isActive).toBe(value === "true");
+        const data = form(type); data.set("isActive", value); expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc.isActive).toBe(value === "true");
     });
     it("생성에서 공개 상태 생략은 기존의 공개 기본값을 사용한다", async () => {
         const data = form(type); data.delete("isActive"); await create(null, data); expect(db.fields.isActive).toBe(true);
@@ -120,7 +120,7 @@ it.each([
     { type: "studioSpace", save: saveSpace, fields: ["subtitle", "description"] },
 ])("$type 선택 텍스트를 명시적으로 비우면 원본 필드를 지운다", async ({ type, save, fields }) => {
     db.doc._type = type; const data = form(type); for (const field of fields) data.set(field, "");
-    expect(await save(null, data)).toEqual({ ok: true }); for (const field of fields) expect(db.doc).not.toHaveProperty(field);
+    expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); for (const field of fields) expect(db.doc).not.toHaveProperty(field);
 });
 it.each([...areas.map(({ type, save }) => ({ type, save })), { type: "siteSettings", save: saveSettings }, { type: "studioInfo", save: saveStudioInfo }])("$type 입력 검증보다 인증을 먼저 한다", async ({ type, save }) => {
     auth.mockRejectedValue(new Error("로그인이 필요해요")); const data = form(type); data.append("isActive", "bad");

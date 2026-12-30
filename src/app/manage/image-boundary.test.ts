@@ -20,7 +20,7 @@ const file = () => pngFile("photo.png");
 const source = () => ({ _type: "image", asset: { _type: "reference", _ref: "image-original" }, crop: { top: 0.1 }, custom: "원본" });
 function form() {
     const data = new FormData();
-    for (const [field, value] of Object.entries({ documentId: "document", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0" })) data.set(field, value);
+    for (const [field, value] of Object.entries({ _rev: "v1", documentId: "document", instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", slug: "new-page", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0" })) data.set(field, value);
     data.set("listsJson", JSON.stringify(studioSpacePayload({ images: [{ _key: "saved" }] })));
     return data;
 }
@@ -76,16 +76,16 @@ describe.each([{ type: "work", save: saveWork, json: "blocksJson", field: "block
     it("미선택 파일은 정상 기존 사진을 유지하고 업로드하지 않는다", async () => {
         db.doc._type = type; const data = inputFor(fileField); data.set(fileField, new File([], ""));
         const before = structuredClone(type === "work" ? (db.doc.contentBlocks as Raw[])[0].image : (db.doc.images as Raw[])[0]);
-        expect(await save(null, data)).toEqual({ ok: true });
+        expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true });
         expect(type === "work" ? (db.doc.contentBlocks as Raw[])[0].image : (db.doc.images as Raw[])[0]).toEqual(before); expect(client.assets.upload).not.toHaveBeenCalled();
     });
     it("깨진 참조도 새 사진을 명시적으로 골랐을 때는 교체할 수 있다", async () => {
         db.doc._type = type; if (type === "work") (db.doc.contentBlocks as Raw[])[0].image = "bad"; else (db.doc.images as Raw[])[0].asset = "bad";
-        expect(await save(null, inputFor(fileField))).toEqual({ ok: true }); expect(client.assets.upload).toHaveBeenCalledTimes(1);
+        expect(await save(null, inputFor(fileField))).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(client.assets.upload).toHaveBeenCalledTimes(1);
         const image = type === "work" ? (db.doc.contentBlocks as Raw[])[0].image : (db.doc.images as Raw[])[0]; expect(image).toMatchObject({ asset: { _ref: "image-uploaded" } });
     });
     it("기존 행을 목록에서 명시적으로 제거하는 것은 계속 허용한다", async () => {
         db.doc._type = type; const data = form(); data.set(json, JSON.stringify(type === "work" ? [] : studioSpacePayload()));
-        expect(await save(null, data)).toEqual({ ok: true }); expect(type === "work" ? db.doc.contentBlocks : db.doc.images).toEqual([]);
+        expect(await save(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(type === "work" ? db.doc.contentBlocks : db.doc.images).toEqual([]);
     });
 });

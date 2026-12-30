@@ -27,7 +27,7 @@ describe("미리보기 띠", () => {
     });
     it("홈페이지 화면에서는 안내와 끝내기 링크를 보여 준다", () => {
         act(() => root.render(<PreviewBannerView />));
-        expect(host.textContent).toContain("미리보기 중이에요");
+        expect(host.textContent).toContain("미리보기 중이에요. 숨긴 항목도 보여요.");
         const exit = host.querySelector("a")!;
         expect(exit.getAttribute("href")).toBe(PREVIEW_EXIT_HREF);
         expect(exit.textContent).toContain("미리보기 끝내기");

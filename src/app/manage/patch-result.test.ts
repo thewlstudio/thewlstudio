@@ -19,7 +19,7 @@ vi.mock("@/sanity/lib/writeClient", () => ({ getWriteClient: () => client }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 function form() {
     const data = new FormData();
-    for (const [key, value] of Object.entries({ documentId: String(db.doc._id), instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0", ...FALLBACK_SETTINGS })) data.set(key, value);
+    for (const [key, value] of Object.entries({ _rev: "v1", documentId: String(db.doc._id), instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정", name: "CREW", koName: "크루", role: "역할", title: "작품", artist: "가수", releaseDate: "2026-11-03", linkCount: "0", ...FALLBACK_SETTINGS })) data.set(key, value);
     data.set("listsJson", JSON.stringify(studioSpacePayload())); data.set("dataJson", JSON.stringify(studioInfoPayload())); return data;
 }
 const content = [
@@ -73,7 +73,7 @@ describe.each(cases)("$type $name 응답 확인", ({ type, run, trashed }) => {
         expect(result).toMatchObject({ ok: false, error: expect.stringContaining("변경은 완료") }); expect(JSON.stringify(result)).not.toContain("DO_NOT_ECHO"); expect(patch.commit).toHaveBeenCalledTimes(1);
     });
     it("정상 응답은 기존 성공을 유지한다", async () => {
-        expect(await run()).toEqual({ ok: true }); expect(patch.commit).toHaveBeenCalledTimes(1); expect(updateTag).toHaveBeenCalledTimes(1); expect(patch.ifRevisionId).toHaveBeenCalledWith("v1");
+        expect(await run()).toEqual(type === "work" && trashed === undefined ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(patch.commit).toHaveBeenCalledTimes(1); expect(updateTag).toHaveBeenCalledTimes(1); expect(patch.ifRevisionId).toHaveBeenCalledWith("v1");
     });
     it("같은 버전의 정상 무변경 응답도 성공으로 인정한다", async () => {
         patch.commit.mockImplementation(async () => ({ ...db.doc, ...db.fields }));

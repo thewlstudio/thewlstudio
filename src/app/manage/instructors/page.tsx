@@ -179,7 +179,7 @@ export default async function InstructorListPage({
                                             </p>
                                             {isHidden && !isTrashView && (
                                                 <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">
-                                                    비공개
+                                                    숨김
                                                 </span>
                                             )}
                                         </div>

@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({ redirect: navigate }));
 function form(type: string, id = "target") {
     const data = new FormData();
     const values: Record<string, string> = {
-        documentId: id, instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정",
+        _rev: "rev-1", documentId: id, instructorName: "강사", category: "VOCAL", subtitle: "소개", lessonInfo: "수업", about: "소개", process: "과정",
         name: "이름", koName: "한글 이름", role: "역할", title: "작품", artist: "아티스트", releaseDate: "2026-10-26",
         listsJson: JSON.stringify(studioSpacePayload()), linkCount: "0",
     };
@@ -98,7 +98,7 @@ describe("저장·삭제·복원·복제 후 캐시 갱신", () => {
         await committing;
         expectNoRefresh();
         finish({ _id: "target", _type: "work", _rev: "new-rev" });
-        expect(await result).toEqual({ ok: true });
+        expect(await result).toEqual({ ok: true, updatedFrom: "rev-1" });
         expectRefresh("work");
     });
 });
@@ -261,6 +261,7 @@ describe("공개 링크와 같은 규칙으로 저장 주소를 검증한다", (
     it("YouTube 위장 주소는 작품 블록 필드 오류로 반환한다", async () => {
         db.doc = { _id: "target", _type: "work", _rev: "v1", contentBlocks: [], slug: { current: "target" } };
         const data = form("work");
+        data.set("_rev", "v1");
         data.set("blocksJson", JSON.stringify([{ _key: "video", _type: "videoEmbedBlock", url: "https://example.com/watch?v=R86SFBXqEdM" }]));
         const result = await saveWork(null, data);
         expect(result).toMatchObject({ ok: false, fields: [{ id: "blocks" }] });
@@ -338,7 +339,7 @@ describe.each(mutations)("$name의 대상 검증", ({ type, run }) => {
 describe.each(areas)("$name의 정상 변경", (area) => {
     it("유효한 대상은 확인한 revision으로 저장한다", async () => {
         db.doc = { _id: "target", _type: area.type, _rev: "rev-1", slug: { current: "slug" }, images: [] };
-        expect(await area.save(null, form(area.type))).toEqual({ ok: true });
+        expect(await area.save(null, form(area.type))).toEqual(area.type === "work" ? { ok: true, updatedFrom: "rev-1" } : { ok: true });
         expect(patch.ifRevisionId).toHaveBeenCalledWith("rev-1");
         expect(patch.commit).toHaveBeenCalledTimes(1);
     });

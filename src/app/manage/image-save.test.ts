@@ -48,6 +48,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 function basic(values: Record<string, string>) {
     const data = new FormData();
     data.set("documentId", "test-document");
+    if (db.document._type === "work") data.set("_rev", String(db.document._rev));
     for (const [key, value] of Object.entries(values)) {
         if (key === "listsJson") data.set(key, JSON.stringify(studioSpacePayload(JSON.parse(value))));
         else if (key === "blocksJson") data.set(key, JSON.stringify(workPayloadFixture(JSON.parse(value))));
@@ -76,14 +77,41 @@ describe("실제 서버 액션의 이미지 연속 저장", () => {
         expect(db.document).toMatchObject({ instructorName: "수정", bgImage });
         expect(client.assets.upload).not.toHaveBeenCalled();
     });
+    it("같은 작품을 연 두 탭 중 뒤늦게 저장한 쪽은 사진 업로드 전에 중단한다", async () => {
+        const values = { title: "작품", artist: "가수", releaseDate: "2026-10-26" };
+        const first = basic(values);
+        const second = basic({ ...values, title: "다른 창", blocksJson: JSON.stringify([{ _key: "new-photo", _type: "imageBlock", caption: "사진" }]) });
+        second.set("imageFile", imageFile());
+        second.set("blockImage_new-photo", imageFile());
+        expect(await saveWork(null, first)).toEqual({ ok: true, updatedFrom: "rev-1" });
+        const saved = structuredClone(db.document);
+        vi.clearAllMocks();
+        expect(await saveWork(null, second)).toEqual({ ok: false, error: "다른 창에서 먼저 수정되었어요. 입력한 내용을 따로 보관한 뒤 새로고침해 최신 내용을 확인해 주세요." });
+        expect(client.assets.upload).not.toHaveBeenCalled();
+        expect(client.patch).not.toHaveBeenCalled();
+        expect(updateTag).not.toHaveBeenCalled();
+        expect(db.document).toEqual(saved);
+    });
+    it.each([undefined, "", " rev-1", "rev-1\n", "a/b", "x".repeat(129), new File(["rev-1"], "version"), ["rev-1", "rev-1"]].map(value => ({ value })))("잘못된 작품 버전 #%#는 읽기와 쓰기 전에 거절한다", async ({ value }) => {
+        const data = basic({ title: "작품", artist: "가수", releaseDate: "2026-10-26" });
+        data.delete("_rev");
+        if (Array.isArray(value)) value.forEach(entry => data.append("_rev", entry));
+        else if (value !== undefined) data.set("_rev", value);
+        data.set("imageFile", imageFile());
+        expect(await saveWork(null, data)).toMatchObject({ ok: false, error: expect.stringContaining("버전") });
+        expect(client.getDocument).not.toHaveBeenCalled();
+        expect(client.assets.upload).not.toHaveBeenCalled();
+        expect(client.patch).not.toHaveBeenCalled();
+        expect(updateTag).not.toHaveBeenCalled();
+    });
     it("Works — 첫 업로드 뒤 발급된 키로 두 번째 저장하면 파일 없이 이미지가 보존된다", async () => {
         const first = basic({ title: "작품", artist: "아티스트", releaseDate: "2026-10-26", blocksJson: JSON.stringify([{ _key: "new-photo", _type: "imageBlock", caption: "사진" }]) });
         first.set("blockImage_new-photo", imageFile());
-        expect(await saveWork(null, first)).toEqual({ ok: true });
+        expect(await saveWork(null, first)).toEqual({ ok: true, updatedFrom: "rev-1" });
         const saved = (db.document.contentBlocks as Image[])[0];
         expect(saved._key).not.toMatch(/^new-/);
         const second = basic({ title: "작품 수정", artist: "아티스트", releaseDate: "2026-10-26", blocksJson: JSON.stringify([{ _key: saved._key, _type: "imageBlock", caption: "설명 수정" }]) });
-        expect(await saveWork(null, second)).toEqual({ ok: true });
+        expect(await saveWork(null, second)).toEqual({ ok: true, updatedFrom: "rev-1-saved" });
         expect(db.document.contentBlocks).toMatchObject([{ _key: saved._key, image: saved.image, caption: "설명 수정" }]);
         expect(client.assets.upload).toHaveBeenCalledTimes(1);
     });
@@ -182,7 +210,7 @@ describe("중복 키 저장은 업로드·문서 변경 전에 차단", () => {
         Object.assign(db.document, { _type: type, contentBlocks: pictures, images: pictures.map((p) => ({ ...p.image, _key: p._key })) });
         for (const order of [[keys[1], keys[0]], keys]) {
             const data = basic({ ...shared, [type === "work" ? "blocksJson" : "listsJson"]: JSON.stringify(type === "work" ? order.map((_key) => ({ _key, _type: "imageBlock" })) : { images: order.map((_key) => ({ _key })) }) });
-            expect(await (type === "work" ? saveWork : saveSpace)(null, data)).toEqual({ ok: true });
+            expect(await (type === "work" ? saveWork : saveSpace)(null, data)).toEqual(type === "work" ? { ok: true, updatedFrom: data.get("_rev") } : { ok: true });
             const saved = (type === "work" ? db.document.contentBlocks : db.document.images) as { _key: string; image?: unknown; asset?: unknown }[];
             expect(saved.map((p) => p._key)).toEqual(order);
             for (const [i, key] of keys.entries()) {

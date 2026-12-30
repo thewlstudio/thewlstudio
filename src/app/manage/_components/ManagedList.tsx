@@ -138,7 +138,7 @@ export default function ManagedList({
                         />
                         {statusFilter && (
                             <div role="group" aria-label="공개 상태로 걸러 보기" className="flex rounded-xl border border-neutral-300 bg-white overflow-hidden shrink-0">
-                                {([["all", "전체"], ["public", "공개"], ["hidden", "비공개"]] as const).map(([v, label]) => (
+                                {([["all", "전체"], ["public", "공개"], ["hidden", "숨김"]] as const).map(([v, label]) => (
                                     <button
                                         key={v}
                                         type="button"

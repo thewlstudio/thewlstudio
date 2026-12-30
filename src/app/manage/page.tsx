@@ -42,7 +42,7 @@ const COUNT_QUERY = `{
 /** 허브 카드에 붙는 현황 문구 (게임의 "보유 1/30"처럼 지금 상태를 한눈에) */
 function statusText(key: string, c: HubCounts | null): string | null {
     if (!c) return null;
-    const hid = (n: number) => (n > 0 ? ` · 비공개 ${n}` : "");
+    const hid = (n: number) => (n > 0 ? ` · 숨김 ${n}` : "");
     switch (key) {
         case "instructors": return `${c.instructors}명${hid(c.instructorsHidden)}`;
         case "crew": return `${c.crew}명${hid(c.crewHidden)}`;

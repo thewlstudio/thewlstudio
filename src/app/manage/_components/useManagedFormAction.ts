@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { checklist } from "./checklist/storage";
 import { callManageAction } from "./callManageAction";
 import { formPayloadError } from "./formPayload";
 import { useManageMutationLease } from "./useManageMutation";
 
-type SaveResult = { ok: true } | { ok: false; error: string; fields?: { id: string; label: string }[]; committed?: true };
+type SaveResult = { ok: true; updatedFrom?: string } | { ok: false; error: string; fields?: { id: string; label: string }[]; committed?: true };
 type SaveAction = (previous: SaveResult | null, data: FormData) => Promise<SaveResult>;
 type RefreshFailure = { revision: string; state: { ok: false; error: string; committed: true } };
 const SAVED_REFRESH_ERROR = "저장은 완료됐지만 최신 내용을 불러오지 못했어요. 입력을 따로 보관하고 새 탭에서 현재 내용을 확인해 주세요. 확인 전에는 재저장과 변경 버리기를 실행하지 않아요.";
@@ -53,18 +53,45 @@ export function useManagedFormAction(action: SaveAction, revision: string = "") 
     const router = useRouter();
     const [discardCount, setDiscardCount] = useState(0);
     const [dismissedResult, setDismissedResult] = useState<SaveResult | null>(null);
-    const lease = useManageMutationLease(actionPending || refreshPending);
+    // 저장에 성공해도 조회 결과에 아직 이전 버전이 남을 수 있다. 새 키·사진을
+    // 포함한 문서가 도착하기 전까지 이전 폼으로 다시 쓰지 않고 읽기만 한 번 더 한다.
+    const [retried, setRetried] = useState<SaveResult | null>(null);
+    const stale = result?.ok === true && result.updatedFrom === revision && refreshFailure?.revision !== revision;
+    const retry = stale && retried !== result;
+    const pending = actionPending || refreshPending || retry;
+    const lease = useManageMutationLease(pending);
+    useEffect(() => {
+        if (!retry || actionPending || refreshPending) return;
+        const route = window.location.pathname + window.location.search;
+        const timer = window.setTimeout(() => {
+            startRefresh(() => {
+                setRetried(result);
+                if (route !== window.location.pathname + window.location.search) return;
+                try { router.refresh(); }
+                catch (error) { unstable_rethrow(error); }
+            });
+        }, 500);
+        return () => window.clearTimeout(timer);
+    }, [retry, result, actionPending, refreshPending, router]);
     const oldCommittedNotice = refreshFailure !== null && refreshFailure.revision !== revision && result?.ok === false && result.committed === true;
 
+    let state = oldCommittedNotice || result === dismissedResult ? null : result;
+    if (refreshFailure?.revision === revision) state = refreshFailure.state;
+    if (stale) state = pending ? null : { ok: false, error: SAVED_REFRESH_ERROR, committed: true };
+
     return {
-        state: refreshFailure?.revision === revision ? refreshFailure.state : oldCommittedNotice || result === dismissedResult ? null : result,
+        state,
         formAction: (data: FormData) => {
+            if (stale) {
+                rememberRefreshFailure(SAVED_REFRESH_ERROR);
+                return;
+            }
             if (lease.acquire()) dispatch(data);
         },
-        isPending: actionPending || refreshPending || lease.isBusy,
+        isPending: pending || lease.isBusy,
         formKey: `${revision}:${discardCount}`,
         onDiscard: () => {
-            if (refreshFailureRef.current?.revision === revision) {
+            if (stale || refreshFailureRef.current?.revision === revision) {
                 rememberRefreshFailure("최근 저장된 기준값을 확인하지 못해 변경을 버리지 않았어요. 입력을 따로 보관하고 새 탭에서 현재 내용을 확인해 주세요.");
                 return;
             }

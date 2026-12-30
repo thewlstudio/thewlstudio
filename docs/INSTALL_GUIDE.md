@@ -19,7 +19,7 @@
 1. sanity.io/manage → **Create project**. 데이터셋 이름은 `production`.
 2. **데이터셋은 공개(public)로 둔다.** 홈페이지가 토큰 없이 콘텐츠를 읽는 구조라서다. 그래서 **비밀번호·개인정보 같은 것은 이 데이터셋에 절대 넣지 않는다.** (판매 준비 설계서 §2-2)
 3. 프로젝트 → API → **CORS origins**에 사이트 주소(`https://고객도메인`, Vercel 기본 주소)와 `http://localhost:3000`을 추가. Studio(`/admin`) 로그인을 위해 *Allow credentials*를 켠다.
-4. 프로젝트 → API → Tokens → **Add API token**: 권한 **Editor**. 값은 한 번만 보이므로 바로 복사해 둔다(§5에서 Vercel에 넣는다).
+4. 프로젝트 → API → Tokens → **Add API token**: 권한 **Editor**. 값은 한 번만 보이므로 바로 복사해 둔다(§6에서 Vercel 서버 환경변수 `SANITY_API_WRITE_TOKEN`으로 설정한다).
 5. 프로젝트 ID(8자 영문 소문자·숫자)를 기록한다.
 
 ## 3. 사이트 값 채우기 (고객별로 바꾸는 파일은 이 셋뿐)
@@ -43,7 +43,7 @@ npm run provision -- init --project-id <§2의 프로젝트 ID> --site-url https
 - **로컬 `.env.local`에는 쓰기 토큰(`SANITY_API_WRITE_TOKEN`)을 넣지 않는다.** 넣으면 개발 서버의 저장이 실제 데이터셋에 써진다.
 
 ## 5. 초기 콘텐츠 시드
-Sanity 문서가 비어 있으면 공개 화면이 기본값(§3)으로 나가므로, 먼저 문서를 만든다. 인증은 `npx sanity login`(CLI 토큰) 또는 환경변수 `SANITY_API_WRITE_TOKEN`.
+Sanity 문서가 비어 있으면 공개 화면이 기본값(§3)으로 나가므로, 먼저 문서를 만든다. 공용 스크립트는 프로세스 환경변수를 우선하고, 없는 항목만 `.env.local`에서 읽는다. `SANITY_API_WRITE_TOKEN`이 있으면 우선 사용하고, 없으면 `npx sanity login`으로 저장한 CLI 인증을 사용한다. 로컬 설치에서는 CLI 로그인을 사용한다.
 ```bash
 # 1) 미리보기(기본) — 무엇을 만들지 확인
 npx tsx scripts/migrate-site-settings.ts
@@ -53,13 +53,14 @@ npx tsx scripts/migrate-studio-spaces.ts
 # 2) 실제로 만들기 — 각각 --apply
 npx tsx scripts/migrate-site-settings.ts --apply   # …나머지도 같은 방식
 ```
-- 스크립트는 `.env.local`의 프로젝트·데이터셋을 대상으로 하고, 시작할 때 `대상: <프로젝트> / <데이터셋>`을 출력한다. **그 줄이 고객의 프로젝트가 맞는지 확인한 뒤** `--apply` 한다.
+- 스크립트는 `NEXT_PUBLIC_SANITY_PROJECT_ID`와 `NEXT_PUBLIC_SANITY_DATASET`(생략 시 production)을 대상으로 하고, 시작할 때 `대상: <프로젝트> / <데이터셋>`을 출력한다. **그 줄이 고객의 프로젝트가 맞는지 확인한 뒤** `--apply` 한다.
 - 이미 있는 문서는 건드리지 않아서(`createIfNotExists`/`setIfMissing`) 다시 실행해도 안전하다.
 - 강사·Crew·Works는 시드가 없다. 고객이 `/manage`에서 직접 만들거나 설치자가 대신 입력한다.
 
 ## 6. Vercel 배포
 1. Vercel → Add New → Project → 고객 저장소 import (Framework: Next.js). `package.json`의 `engines.node: 26.x`가 Node 선택 기준이며, 빌드 로그에서 Node 26을 쓰는지 확인한다.
-2. Settings → Environment Variables에 §4가 출력한 목록을 **Production**(필요하면 Preview도)에 입력. `SANITY_API_WRITE_TOKEN`은 §2-4의 Editor 토큰.
+2. Settings → Environment Variables에서 §4의 운영용 값을 **Production**에 입력한다. `SANITY_API_WRITE_TOKEN`은 §2-4의 Editor 토큰이다. Preview에서 저장을 시험해야 한다면 별도 시험 프로젝트와 토큰을 쓴다.
+   - `/manage`의 서버 쓰기 클라이언트는 CLI 인증으로 대체하지 않는다. 토큰이 없으면 저장할 수 없다. 운영 쓰기 토큰을 다른 환경에 공유하지 않는다.
 3. Deploy. 빌드가 끝나면 Vercel 기본 주소(`*.vercel.app`)가 생긴다.
 4. 도메인을 연결했다면 `NEXT_PUBLIC_SITE_URL`을 그 도메인으로 바꾸고 **다시 배포**(값은 빌드 시점에 들어간다). 사이트맵·canonical·공유 미리보기가 새 주소로 나오는지 확인.
 5. §2-3의 CORS에 최종 도메인도 추가.
@@ -67,8 +68,8 @@ npx tsx scripts/migrate-site-settings.ts --apply   # …나머지도 같은 방�
 ### 6-1. 오류 감시 (Sentry, 선택이지만 고객 사이트에는 권장)
 1. sentry.io에서 고객용 프로젝트를 만든다(플랫폼: Next.js). 프로젝트 설정의 **DSN**(`https://<키>@<호스트>/<번호>`)을 복사한다.
 2. Vercel 환경변수에 `SENTRY_DSN`으로 입력하고 재배포한다. **DSN이 없으면 꺼져 있다**(아무것도 불러오지 않는다).
-3. 보내는 것: **서버 오류만**(서버 렌더 오류, 관리 화면 저장·삭제·복원이 예상 밖으로 실패한 경우). 보내지 않는 것: 브라우저 오류, 성능 추적, 세션 쿠키·요청 본문(로그인 비밀번호·작성 중인 내용)·헤더·쿼리·사용자 정보 — 모두 꺼 두었고 전송 직전에 한 번 더 지운다. "사진이 너무 커요" 같은 사용자 실수 안내와 동시 수정 충돌은 보내지 않는다(잡음 방지).
-4. 확인: Sentry에서 알림 규칙(이메일)을 만들고, 배포 후 의도적으로 오류를 하나 만들어(예: 쓰기 토큰을 잠시 틀린 값으로 둔 스테이징에서 저장) 이벤트가 도착하는지 본다. **이 도착 확인은 아직 하지 못했다**(DSN이 없음). 첫 설정 때 한다.
+3. Node.js 서버에서만 Sentry를 초기화한다. 서버 요청 오류와 `reportError`로 보고한 예외를 전송한다. `reportError`는 콘솔에도 기록하며 409 충돌과 상태 코드 없는 한글 안내 오류는 Sentry로 보내지 않는다. 브라우저 오류와 성능 추적은 수집하지 않는다. 요청 쿠키·헤더·본문·쿼리·사용자 정보의 자동 수집을 끄고, 전송 직전에 쿠키·본문·쿼리와 민감한 헤더 등을 다시 제거한다. 오류 메시지 자체에 비밀값을 넣지 않는다.
+4. 고객 프로젝트에서 알림을 설정하고 격리된 시험 환경에서 민감한 내용이 없는 서버 오류로 이벤트 수신과 요청 정보 삭제를 확인한다. 코드 점검만으로 실제 운영 환경의 수신 여부는 알 수 없다.
 
 ## 7. 인수 검사
 ```bash
@@ -89,6 +90,6 @@ npm run smoke https://<고객 사이트 주소>   # 공개 페이지·관리 화
 
 ## 9. 알려진 한계·다음 확인
 - 빈 프로젝트 전체 시연 미실시(위 상단 참고). 첫 설치 때 소요 시간과 막힌 곳을 이 문서에 기록한다.
-- 모든 저장이 한 쓰기 토큰·공유 비밀번호로 이뤄진다(계정·권한은 설계서 S4·S5).
-- `.github/workflows/backup.yml`의 자동 백업은 **비공개 저장소용**이다. 비공개 저장소에서만 `SANITY_AUTH_TOKEN`을 설정하고 수동 실행으로 파일 생성까지 확인한다. 공개 저장소라면 백업은 따로 비공개 보관한다([설정](BACKUP_RESTORE.md)). 오류 모니터링(Sentry)은 아직 없다(설계서 S3).
-- Studio(`/admin`)의 Presentation 미리보기는 읽기 토큰을 발급해 `defineEnableDraftMode`로 연결하기 전까지 쓸 수 없다. `/manage`의 미리보기는 별개로 동작한다.
+- `/manage`의 저장은 한 쓰기 토큰·공유 비밀번호로 이뤄진다(계정·권한은 설계서 S4·S5).
+- `.github/workflows/backup.yml`의 자동 백업은 **비공개 저장소용**이다. 비공개 저장소에서만 `SANITY_AUTH_TOKEN`을 설정하고 수동 실행으로 파일 생성까지 확인한다. 공개 저장소라면 백업은 따로 비공개 보관한다([설정](BACKUP_RESTORE.md)). 서버 오류 감시는 선택 사항이며 설정과 수신 확인 절차는 §6-1을 따른다.
+- 홈페이지와 로그인한 관리자의 `/manage/preview`는 읽기 토큰 없이 공개 데이터셋의 발행 문서를 읽는다. 관리자는 홈페이지에서 숨긴 항목까지 확인할 수 있고 초안은 읽지 않는다. Studio(`/admin`)의 Presentation 진입점 `/api/draft`는 403을 반환한다. `SANITY_API_READ_TOKEN`은 현재 사용하지 않으며 값을 넣어도 이 경로가 열리지 않는다.

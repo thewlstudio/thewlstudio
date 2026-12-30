@@ -19,7 +19,7 @@ function listTour(area: string): TourDef {
     const { noun, reorder } = AREAS[area];
     const steps: TourStep[] = [
         { target: sel("list-new"), title: `새 ${noun} 만들기`, body: "눌러서 새로 만들어요. **빨간 별(*)** 칸만 채우면 시작할 수 있어요." },
-        { target: sel("list-tools"), title: "찾기·걸러 보기", body: `이름으로 **찾고**, 공개·비공개로 **걸러 볼** 수 있어요.${reorder ? " 찾는 중에는 순서를 바꿀 수 없어요." : ""}` },
+        { target: sel("list-tools"), title: "찾기·걸러 보기", body: `이름으로 **찾고**, 공개·숨김으로 **걸러 볼** 수 있어요.${reorder ? " 찾는 중에는 순서를 바꿀 수 없어요." : ""}` },
         {
             target: sel("list-row"),
             title: "눌러서 수정하기",
@@ -34,7 +34,7 @@ function listTour(area: string): TourDef {
 function formTour(area: string): TourDef {
     const steps: TourStep[] = [
         { target: sel("form-preview"), title: "미리보기", body: "입력하면 **홈페이지에 나올 모습**이 바로 바뀌어요. 저장하기 전에 확인해 보세요." },
-        { target: sel("form-visibility"), title: "공개 상태와 미리보기", body: "**비공개**로 저장하면 홈페이지에는 안 나와요. 저장한 뒤 **홈페이지에서 미리보기**로 먼저 확인하고, 마음에 들면 **공개**로 바꿔 저장하세요. 삭제는 **휴지통**으로 가서 되돌릴 수 있어요." },
+        { target: sel("form-visibility"), title: "공개 상태와 미리보기", body: "**홈페이지에서 숨김**으로 저장한 뒤 **홈페이지에서 미리보기**로 확인해 보세요. 준비가 되면 **공개**로 바꿔 저장하세요." },
         { target: sel("form-first"), title: "먼저 기본 정보", body: "**빨간 별(*)** 칸은 꼭 채워야 해요. 칸 아래 설명과 제목 옆 **?** 를 눌러 보세요." },
         { target: sel("form-photo"), title: "사진", body: "**사진 고르기** 다음 **사진 자르기**로 비율을 맞춰요. 큰 사진은 자동으로 줄여서 올라가요." },
     ];

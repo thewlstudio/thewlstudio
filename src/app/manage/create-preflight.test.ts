@@ -87,7 +87,7 @@ it("큰 순서 목록도 인자 펼치기 없이 처리하고 원본을 유지�
 it("순서 목록의 빈 슬롯을 기본값 null로 추측하지 않는다", () => {
     expect(() => nextManagedOrder(Array(1))).toThrow("순서");
 });
-it("강사 복제는 비공개와 원본 사용자 필드 보존 규칙을 유지한다", async () => {
+it("강사 복제는 숨김 상태와 원본 사용자 필드 보존 규칙을 유지한다", async () => {
     expect(await duplicateInstructor("source")).toEqual({ ok: true, newId: "created" });
     expect(state.fields).toMatchObject({ isActive: false, custom: { keep: true }, about: ["소개"], process: ["과정"], order: 3 });
 });

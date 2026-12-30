@@ -384,7 +384,7 @@ function InstructorFormInner({
             />
 
             {/* 1. 기본 정보 */}
-            <Section step={1} title="기본 정보" help="**공개/비공개**로 홈페이지 노출을 바꿔요. 수업을 잠시 쉬는 강사는 삭제 대신 **비공개**를 쓰세요. 목록 순서는 강사 목록에서 바꿔요.">
+            <Section step={1} title="기본 정보" help="수업을 잠시 쉬는 강사는 삭제 대신 **홈페이지에서 숨김**을 선택하세요. 목록 순서는 강사 목록에서 바꿔요.">
                 <VisibilityField isActive={isActive} where="홈페이지 강사 목록" onChange={(v) => { setIsActive(v); markDirty(); }} />
 
                 <Field label="강사 이름" htmlFor="instructorName" required hint="한글 이름만 적어 주세요. (예: 박인국)">

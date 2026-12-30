@@ -44,7 +44,7 @@ export default function FirstTimeGuide() {
                 </li>
                 <li className="flex gap-3">
                     <span aria-hidden="true" className="w-6 h-6 rounded-full bg-black text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
-                    <span>실수해도 괜찮아요. 삭제는 <b>휴지통</b>으로 가서 <b>되돌리기</b>가 되고, 잠깐 숨기려면 <b>비공개</b>를 쓰세요.</span>
+                    <span>실수해도 괜찮아요. 삭제는 <b>휴지통</b>으로 가서 <b>되돌리기</b>가 되고, 잠깐 숨기려면 <b>홈페이지에서 숨김</b>을 선택하세요.</span>
                 </li>
             </ol>
             <div className="flex flex-wrap items-center gap-3 mt-4">

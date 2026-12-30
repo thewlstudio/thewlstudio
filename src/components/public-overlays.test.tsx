@@ -4,7 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPortal } from "react-dom";
 import Header from "./Header";
-import Preloader from "./Preloader";
 import ClassClient, { type Instructor } from "@/app/class/ClassClient";
 import { usePublicDialog } from "@/hooks/usePublicDialog";
 import { isBodyScrollLocked } from "@/hooks/useBodyScrollLock";
@@ -34,7 +33,7 @@ vi.mock("motion/react", async () => {
         useEffect(() => {
             if (children || !previous || !onExitComplete) return;
             const props = isValidElement(previous) ? previous.props as Record<string, unknown> : {};
-            const label = props.id === "main-menu-overlay" ? "menu" : props["aria-hidden"] ? "preloader" : "modal";
+            const label = props.id === "main-menu-overlay" ? "menu" : "modal";
             const finish = () => { setPrevious(null); onExitComplete(); };
             mocks.exits.set(label, finish);
             return () => { if (mocks.exits.get(label) === finish) mocks.exits.delete(label); };
@@ -89,13 +88,11 @@ beforeEach(() => {
     mocks.reduced = false;
     mocks.exits.clear();
     mediaListeners.clear();
-    sessionStorage.clear();
     vi.stubGlobal("matchMedia", vi.fn(() => ({
         get matches() { return mocks.reduced; },
         addEventListener: (_: string, callback: () => void) => mediaListeners.add(callback),
         removeEventListener: (_: string, callback: () => void) => mediaListeners.delete(callback),
     })));
-    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     // rAF가 실행되지 않아도 열기 포커스가 정해져야 한다.
     vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
     skip = document.createElement("a"); skip.id = "skip-link"; skip.href = "#main-content"; document.body.append(skip);
@@ -420,79 +417,5 @@ describe("배경 속성 소유권", () => {
             expect(main.hasAttribute("inert")).toBe(false);
             expect(skip.hasAttribute("inert")).toBe(false);
         } finally { main.remove(); }
-    });
-});
-
-describe("Preloader의 저장소·타이머·종료 처리", () => {
-    it("StrictMode에서도 1.6초 단계 전환과 2초 종료를 유지하고 퇴장 완료까지 잠근다", async () => {
-        await render(<StrictMode><Preloader /></StrictMode>);
-        expect(host.querySelector('img[src$="studio_logo_2.png"]')?.getAttribute('sizes')).toBe('(min-width: 1024px) 768px, (min-width: 768px) 576px, (min-width: 640px) 384px, 256px');
-        await act(async () => vi.advanceTimersByTime(1600));
-        expect(host.querySelector('img[src$="studio_logo.jpg"]')?.getAttribute('sizes')).toBe('(min-width: 768px) 80vw, (min-width: 640px) 384px, 256px');
-        expect(document.body.style.overflow).toBe("hidden");
-        await act(async () => vi.advanceTimersByTime(400));
-        expect(document.body.style.overflow).toBe("hidden");
-        await finish("preloader");
-        expect(document.body.style.overflow).toBe("clip");
-        expect(window.scrollTo).not.toHaveBeenCalled();
-    });
-    it("저장소 접근이 차단돼도 페이지를 유지하고 연출을 정상 종료한다", async () => {
-        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
-        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
-        await render(<Preloader />);
-        await act(async () => vi.advanceTimersByTime(2000));
-        await finish("preloader");
-        expect(document.body.style.overflow).toBe("clip");
-    });
-    it.each(["/management", "/manage-help", "/administrator", "/admin-help", "/manage%2Fcrew", "/admin%2Fdesk", "/studio"])("일반 경로 %s에서는 관리자 제외로 연출을 잘못 생략하지 않는다", async (path) => {
-        mocks.pathname = path;
-        const read = vi.spyOn(Storage.prototype, "getItem");
-        await render(<Preloader />);
-        expect(read).toHaveBeenCalledWith("wls_preloader_seen");
-        expect(host.querySelector("img")).not.toBeNull();
-        expect(document.body.style.overflow).toBe("hidden");
-    });
-    it.each(["/manage", "/manage/", "/manage/crew/new", "/admin", "/admin/", "/admin/desk"])("%s에서는 저장소·타이머·잠금을 실행하지 않는다", async (path) => {
-        mocks.pathname = path;
-        const read = vi.spyOn(Storage.prototype, "getItem");
-        await render(<Preloader />);
-        expect(read).not.toHaveBeenCalled();
-        expect(vi.getTimerCount()).toBe(0);
-        expect(document.body.style.overflow).toBe("clip");
-    });
-    it("이미 봤거나 동작 줄이기가 켜진 경우 생략한다", async () => {
-        sessionStorage.setItem("wls_preloader_seen", "true");
-        await render(<Preloader />);
-        expect(host.querySelector("img")).toBeNull();
-        expect(vi.getTimerCount()).toBe(0);
-        await render(<p>다른 화면</p>); sessionStorage.clear(); mocks.reduced = true;
-        await render(<Preloader />);
-        expect(host.querySelector("img")).toBeNull();
-        expect(document.body.style.overflow).toBe("clip");
-    });
-    it("진행 중 관리 화면으로 이동하면 타이머와 잠금을 정리하고 재방문 시 반복하지 않는다", async () => {
-        await render(<Preloader />);
-        mocks.pathname = "/manage/login";
-        await render(<Preloader />);
-        expect(vi.getTimerCount()).toBe(0);
-        expect(document.body.style.overflow).toBe("clip");
-        mocks.pathname = "/works";
-        await render(<Preloader />);
-        expect(host.querySelector("img")).toBeNull();
-    });
-    it("진행 중 동작 줄이기를 켜면 즉시 정리한다", async () => {
-        await render(<Preloader />);
-        await act(async () => { mocks.reduced = true; mediaListeners.forEach((listener) => listener()); });
-        expect(vi.getTimerCount()).toBe(0);
-        expect(document.body.style.overflow).toBe("clip");
-    });
-    it("Preloader가 끝나도 열려 있는 메뉴의 잠금을 풀지 않는다", async () => {
-        await render(<><Preloader /><HeaderPage /></>);
-        await click(openMenu());
-        await act(async () => vi.advanceTimersByTime(2000));
-        await finish("preloader");
-        expect(document.body.style.overflow).toBe("hidden");
-        await key("Escape"); await finish("menu");
-        expect(document.body.style.overflow).toBe("clip");
     });
 });

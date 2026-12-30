@@ -132,7 +132,7 @@ export default async function StudioSpacesPage({ searchParams }: { searchParams:
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
                                             <p className="font-bold text-base truncate">{sp.name ?? "(이름 없음)"}</p>
-                                            {hidden && !isTrashView && <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">비공개</span>}
+                                            {hidden && !isTrashView && <span className="shrink-0 text-[10px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded">숨김</span>}
                                         </div>
                                         <p className="text-sm text-neutral-500 truncate">
                                             {isLobby ? "로비" : "연습실"} · 사진 {sp.photoCount ?? 0}장{formatUpdated(sp._updatedAt) && (<> · <time dateTime={sp._updatedAt} title={formatAbsolute(sp._updatedAt as string)}>{formatUpdated(sp._updatedAt)}</time></>)}

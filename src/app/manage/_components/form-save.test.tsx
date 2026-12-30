@@ -561,6 +561,67 @@ describe("저장 성공 후 기준값 동기화", () => {
             expect(refresh).not.toHaveBeenCalled(); expect(isManageMutationPending()).toBe(false); expect(isFormPending()).toBe(false);
         } finally { history.replaceState(null, "", originalUrl); }
     });
+    it("작품 수정 충돌 때 입력·편집 버전·변경 보호를 유지하며 새로고침하지 않는다", async () => {
+        save.mockResolvedValue({ ok: false, error: "다른 창에서 먼저 수정되었어요." });
+        await render(<WorkForm data={work} />);
+        await input("title", "보존할 제목");
+        await submit();
+        expect(save.mock.calls[0][1].getAll("_rev")).toEqual(["v1"]);
+        expect(field("title").value).toBe("보존할 제목");
+        expect(host.textContent).toContain("다른 창에서 먼저 수정되었어요.");
+        expect(host.textContent).toContain("저장하지 않은 변경사항");
+        expect(refresh).not.toHaveBeenCalled();
+        await render(<WorkForm data={work} mode="create" />);
+        expect(new FormData(form()).has("_rev")).toBe(false);
+    });
+    it("작품 저장 직후 새 버전이 도착하면 추가 조회를 취소하고 최신 값으로 다시 저장한다", async () => {
+        vi.useFakeTimers();
+        try {
+            save.mockResolvedValueOnce({ ok: true, updatedFrom: "v1" }).mockResolvedValueOnce({ ok: true });
+            await render(<WorkForm data={work} />);
+            await input("title", "한 번 저장");
+            await submit();
+            await render(<WorkForm data={{ ...work, _rev: "v2", title: "한 번 저장" }} />);
+            await act(async () => vi.advanceTimersByTime(1000));
+            expect(refresh).toHaveBeenCalledTimes(1);
+            expect(isManageMutationPending()).toBe(false);
+            expect(host.textContent).toContain("저장했어요.");
+            await input("title", "두 번 저장");
+            await submit();
+            expect(save.mock.calls.map(([, data]) => data.get("_rev"))).toEqual(["v1", "v2"]);
+        } finally { vi.useRealTimers(); }
+    });
+    it("작품 저장 직후 읽기가 늦으면 한 번 더 조회하고 새 버전으로만 연속 저장한다", async () => {
+        vi.useFakeTimers();
+        try {
+            save.mockResolvedValueOnce({ ok: true, updatedFrom: "v1" }).mockResolvedValueOnce({ ok: true });
+            await render(<WorkForm data={work} />);
+            await input("title", "저장한 작품");
+            await submit();
+            await render(<WorkForm data={work} />);
+            expect(field("title").value).toBe("저장한 작품");
+            expect(isManageMutationPending()).toBe(true);
+            await submit();
+            expect(save).toHaveBeenCalledTimes(1);
+            await act(async () => vi.advanceTimersByTime(500));
+            expect(refresh).toHaveBeenCalledTimes(2);
+            expect(host.textContent).toContain("최신 내용을 불러오지 못했어요");
+            expect(isManageMutationPending()).toBe(false);
+            await act(async () => vi.advanceTimersByTime(2000));
+            expect(refresh).toHaveBeenCalledTimes(2);
+            await click("변경 버리기");
+            expect(field("title").value).toBe("저장한 작품");
+            expect(host.textContent).toContain("변경을 버리지 않았어요");
+            await submit();
+            expect(save).toHaveBeenCalledTimes(1);
+            expect(isFormPending()).toBe(false);
+            await render(<WorkForm data={{ ...work, title: "저장한 작품", _rev: "v2" }} />);
+            await input("title", "다음 수정");
+            await submit();
+            expect(save.mock.calls.map(([, data]) => data.get("_rev"))).toEqual(["v1", "v2"]);
+            expect(host.textContent).toContain("저장했어요.");
+        } finally { vi.useRealTimers(); }
+    });
     it("정규화된 서버 값으로 초기화하고, 다음 변경 버리기는 최근 저장값으로 돌아간다", async () => {
         save.mockResolvedValue({ ok: true });
         await render(<WorkForm data={work} />);
@@ -591,6 +652,7 @@ describe("저장 성공 후 기준값 동기화", () => {
         expect(persisted).toHaveLength(1);
         expect(persisted[0]._key).not.toMatch(/^new-/);
         await render(<WorkForm data={{ ...work, _rev: "v2", blocks: persisted.map((b) => ({ ...b, imageUrl: "/saved.jpg" })) }} />);
+        expect(new FormData(form()).get("_rev")).toBe("v2");
         const payload = JSON.parse(String(new FormData(form()).get("blocksJson")));
         expect(payload[0]._key).toBe(persisted[0]._key);
         expect(host.querySelector<HTMLInputElement>('input[type="file"][name^="blockImage_"]')?.files).toHaveLength(0);

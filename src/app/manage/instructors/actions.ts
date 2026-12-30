@@ -308,7 +308,7 @@ export async function duplicateInstructor(documentId: string): Promise<Duplicate
             ...rest,
             instructorName: newName,
             // 복제 직후 원본 내용을 다 확인하기 전엔 홈페이지에 노출되면 안 되므로
-            // 원본의 공개 상태와 무관하게 항상 비공개로 만든다. id도 원본과 겹치지
+            // 원본의 공개 상태와 무관하게 항상 홈페이지에서 숨긴다. id도 원본과 겹치지
             // 않도록 새로 발급한다 (스키마 필수 slug).
             isActive: false,
             id: { _type: "slug", current: generateInstructorSlug(newName) },

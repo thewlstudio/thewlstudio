@@ -71,9 +71,9 @@ describe("목록 필터와 항목 수 변경", () => {
         expect(host.querySelector('input[type="search"]')).toBeNull();
         expect(visible()).toEqual(["a", "b", "c", "d"]);
     });
-    it("상태 필터 도구를 숨기면 이전 공개/비공개 조건도 무시한다", async () => {
+    it("상태 필터 도구를 숨기면 이전 공개/숨김 조건도 무시한다", async () => {
         await render(rows());
-        await clickText("비공개");
+        await clickText("숨김");
         expect(visible()).toEqual(["b", "d"]);
         await render(rows(), false);
         expect(visible()).toEqual(["a", "b", "c", "d", "e"]);

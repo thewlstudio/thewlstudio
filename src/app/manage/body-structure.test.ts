@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 function form() {
     const data = new FormData();
-    for (const [key, value] of Object.entries({ documentId: "doc", title: "새 제목", artist: "가수", releaseDate: "2026-10-27", name: "CREW", koName: "크루", role: "역할", linkCount: "0" })) data.set(key, value);
+    for (const [key, value] of Object.entries({ _rev: "v1", documentId: "doc", title: "새 제목", artist: "가수", releaseDate: "2026-10-27", name: "CREW", koName: "크루", role: "역할", linkCount: "0" })) data.set(key, value);
     return data;
 }
 function noWrites() {
@@ -52,7 +52,7 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     });
     it("본문 JSON 자체를 보내지 않은 기존 기본 정보 저장은 본문을 유지한다", async () => {
         const before = structuredClone(db.doc[area.source]);
-        expect(await area.save(null, form())).toEqual({ ok: true }); expect(db.doc[area.source]).toEqual(before);
+        expect(await area.save(null, form())).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual(before);
         expect(db.fields).not.toHaveProperty(area.source);
     });
     it("서버 원본의 추가 정보가 빠지는 본문 재작성은 업로드·패치 전에 차단한다", async () => {
@@ -67,11 +67,11 @@ describe.each(areas)("$label 실제 저장의 본문 입력 경계", (area) => {
     });
     it("본문 JSON을 생략한 기본 정보 저장은 추가 필드가 있는 원본도 그대로 둔다", async () => {
         const source = [{ ...area.valid, custom: "추가 원본" }]; db.doc[area.source] = structuredClone(source);
-        expect(await area.save(null, form())).toEqual({ ok: true }); expect(db.doc[area.source]).toEqual(source); expect(db.fields).not.toHaveProperty(area.source);
+        expect(await area.save(null, form())).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual(source); expect(db.fields).not.toHaveProperty(area.source);
     });
     it("명시적으로 보낸 빈 배열은 편집 가능한 본문의 삭제로 처리한다", async () => {
         const data = form(); data.set(area.json, "[]");
-        expect(await area.save(null, data)).toEqual({ ok: true }); expect(db.doc[area.source]).toEqual([]);
+        expect(await area.save(null, data)).toEqual(area.type === "work" ? { ok: true, updatedFrom: "v1" } : { ok: true }); expect(db.doc[area.source]).toEqual([]);
     });
     it("구조 오류보다 인증을 먼저 처리한다", async () => {
         auth.mockRejectedValue(new Error("로그인이 필요해요")); const data = form(); data.set(area.json, "[null]");
@@ -95,7 +95,7 @@ describe("서버 원본 미디어·보존 내용 연결", () => {
         const free = { _key: "free", _type: "freeformTextBlock", content: [{ _type: "block", children: [] }] };
         db.doc = { _id: "doc", _type: "work", _rev: "v1", contentBlocks: [{ _key: "image", _type: "imageBlock", image }, audio, free] };
         const data = form(); data.set("blocksJson", JSON.stringify([{ _key: "image", _type: "imageBlock", caption: "새 설명", image: { asset: { _ref: "forged" } } }, { _key: "audio", _type: "audioBlock", title: "새 제목", artist: "새 가수", audioFile: "forged" }, { _key: "free", _type: "freeformTextBlock", content: "forged" }]));
-        expect(await saveWork(null, data)).toEqual({ ok: true });
+        expect(await saveWork(null, data)).toEqual({ ok: true, updatedFrom: "v1" });
         expect(db.doc.contentBlocks).toEqual([{ _key: "image", _type: "imageBlock", image, caption: "새 설명" }, { ...audio, title: "새 제목", artist: "새 가수" }, free]);
         expect(client.assets.upload).not.toHaveBeenCalled();
     });

@@ -23,7 +23,7 @@ beforeEach(() => {
 const html = async () => renderToStaticMarkup(await Hub());
 describe("허브 보조 데이터 읽기", () => {
     it("정상 현황과 최근 수정·관리 이동을 유지한다", async () => {
-        const result = await html(); expect(result).toContain("7명 · 비공개 1"); expect(result).toContain("최근 수정 크루");
+        const result = await html(); expect(result).toContain("7명 · 숨김 1"); expect(result).toContain("최근 수정 크루");
         expect(result).toContain("/manage/crew/document"); expect(result).not.toContain('role="status"');
     });
     it.each([undefined, null, {}, [], { ...validCounts(), instructors: "PRIVATE_DO_NOT_RENDER" }, { ...validCounts(), crewHidden: 4 }, new Error("PRIVATE_DO_NOT_RENDER")])("현황 오류 #%#는 가짜 건수 대신 안내하고 이동은 유지한다", async (value) => {
@@ -32,7 +32,7 @@ describe("허브 보조 데이터 읽기", () => {
     });
     it.each([undefined, null, {}, [null], [{ ...record(), title: {} }], [{ ...record(), _updatedAt: "bad-date" }], [{ ...record(), _type: "constructor" }], [record(), record()], new Error("PRIVATE_DO_NOT_RENDER")])("최근 수정 오류 #%#는 허브 전체를 깨뜨리지 않는다", async (value) => {
         recent = value; const result = await html(); expect(result).toContain("최근 수정 목록을 불러오지 못했어요");
-        expect(result).toContain("7명 · 비공개 1"); expect(result).not.toContain("PRIVATE_DO_NOT_RENDER"); expect(result).toContain('href="/manage/works"');
+        expect(result).toContain("7명 · 숨김 1"); expect(result).not.toContain("PRIVATE_DO_NOT_RENDER"); expect(result).toContain('href="/manage/works"');
     });
     it("실제 빈 최근 수정은 실패로 표시하지 않는다", async () => {
         recent = []; const result = await html(); expect(result).not.toContain("최근 수정 목록을 불러오지 못했어요"); expect(result).not.toContain('data-tour="hub-recent"');
