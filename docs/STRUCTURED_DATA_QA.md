@@ -17,7 +17,7 @@
 
 ### 스튜디오 주소·전화·URL
 
-- 루트 Organization 주소는 시·구만 하드코딩되어 있었고 도로명 주소·전화가 없었다. `getSiteSettings`로 이미 가져온 공개 화면의 설정을 사용하도록 변경했다. 설정 조회 실패 시의 기존 항목별 기본값 정책은 그대로다.
+- 루트 Organization 주소는 시·구만 하드코딩되어 있었고 도로명 주소·전화가 없었다. `getSiteSettings`로 이미 가져온 공개 화면의 설정을 사용하도록 변경했다. 전화·링크가 잘못된 칸만 기본값으로 대체한다. 설정 자체를 읽지 못한 경우 주소·전화를 구조화 데이터에서 생략하고 공개 페이지는 오류를 전파한다.
 - [Google Organization 문서](https://developers.google.com/search/docs/appearance/structured-data/organization)의 `PostalAddress` 객체 형식을 유지한다. 공개된 전체 주소를 `streetAddress`에 전달하며, 자유 입력 주소를 시·구·우편번호로 추측 분할하지 않는다.
 - 전화는 공개 화면의 값 그대로 전달한다. 국제 전화번호나 별도 연락처를 임의로 만들어내지 않는다.
 - 사이트 URL 끝의 슬래시를 정리해 로고·상세·Crew 조직 URL이 중복 슬래시로 달라지지 않게 했다. 기존 slug 인코딩과 이미지 크기 제한은 유지했다.

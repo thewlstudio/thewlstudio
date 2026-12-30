@@ -22,14 +22,15 @@
 4. 프로젝트 → API → Tokens → **Add API token**: 권한 **Editor**. 값은 한 번만 보이므로 바로 복사해 둔다(§6에서 Vercel 서버 환경변수 `SANITY_API_WRITE_TOKEN`으로 설정한다).
 5. 프로젝트 ID(8자 영문 소문자·숫자)를 기록한다.
 
-## 3. 사이트 값 채우기 (고객별로 바꾸는 파일은 이 셋뿐)
+## 3. 사이트 값 채우기
 | 파일 | 무엇 |
 |---|---|
 | `src/config/site.ts` | 상호(한·영·두 줄 표기), 사이트 설명, 기본 사이트 주소, 기본 Sanity 프로젝트 ID(`DEFAULT_SANITY_PROJECT_ID`) |
 | `src/config/default-content.ts` | 전화·주소·링크·홈페이지 소개 문구, 연습실·로비, 서비스·장비·멤버십·이용 안내, 네이버 지도 주소 |
 | `public/images/` | 로고(`studio_logo.jpg`, 정사각형), **링크 공유 미리보기 이미지(`og_default.jpg`, 1200×630 가로형)**, 사진. 연습실 사진은 시드 스크립트가 여기서 Sanity로 올린다. 공유 이미지는 로고를 가운데 두고 좌우를 배경색으로 채워 만든다(자동 테스트가 실제 크기를 확인) |
 
-- 이 값들은 Sanity에 문서가 있으면 **Sanity 값이 우선**이고, 문서가 없거나 조회가 실패할 때만 공개 화면에 나간다. 그래서 옛 고객 정보가 남아 있지 않도록 반드시 고객 값으로 바꾼다. (`npm test`의 "고객 고유 문구는 config/site.ts에만 둔다" 가드가 다른 파일에 박히는 것을 막는다.)
+- 문서가 정상적으로 조회돼도 값이 없거나 연락처의 특정 칸이 잘못되면 기본값이 보일 수 있다. 네트워크 오류 시에는 공개 페이지가 예전 요금을 기본값으로 저장하지 않고 오류를 알리거나 마지막 성공 화면을 유지한다.
+- 소개 사진 기본 순서는 `lobby_2.jpg`, `room_a_3.jpg`, `room_c_3.jpg`, `room_d_1.jpg`, `room_b_3.jpg`다. 같은 이름으로 고객 사진을 준비한다. 교체는 관리 화면에서 해도 되지만 기본 사진으로 돌릴 때 이 파일들이 다시 보인다. 기본 수업 목록은 `src/lib/class-curriculum.ts`에서 확인한다.
 - 고객이 **같은 업종(음악 스튜디오)이고 현재 페이지 구성 그대로**일 때만 이 방법으로 충분하다. 구성이 다르면 별도 작업(설계서 §3-3).
 - 바꾼 뒤 `npm run lint && npm run typecheck && npm test`.
 
@@ -43,16 +44,20 @@ npm run provision -- init --project-id <§2의 프로젝트 ID> --site-url https
 - **로컬 `.env.local`에는 쓰기 토큰(`SANITY_API_WRITE_TOKEN`)을 넣지 않는다.** 넣으면 개발 서버의 저장이 실제 데이터셋에 써진다.
 
 ## 5. 초기 콘텐츠 시드
-Sanity 문서가 비어 있으면 공개 화면이 기본값(§3)으로 나가므로, 먼저 문서를 만든다. 공용 스크립트는 프로세스 환경변수를 우선하고, 없는 항목만 `.env.local`에서 읽는다. `SANITY_API_WRITE_TOKEN`이 있으면 우선 사용하고, 없으면 `npx sanity login`으로 저장한 CLI 인증을 사용한다. 로컬 설치에서는 CLI 로그인을 사용한다.
+공간 목록이 비어 있으면 공간이 나오지 않는다. 공용 스크립트는 프로세스 환경변수를 우선하고, 없는 항목만 `.env.local`에서 읽는다. `SANITY_API_WRITE_TOKEN`이 있으면 우선 사용하므로 로컬 설치에서는 제거하고 `npx sanity login`으로 인증한다. 아래 순서로 미리보기마다 프로젝트와 자료를 확인한 뒤 해당 줄의 적용 여부를 결정한다. **홈 소개는 미리보기부터 siteSettings가 필요하다.**
+
 ```bash
-# 1) 미리보기(기본) — 무엇을 만들지 확인
 npx tsx scripts/migrate-site-settings.ts
+npx tsx scripts/migrate-site-settings.ts --apply
+# 새 설정에는 소개 문구도 들어 있다. 기존 문서에 문구가 누락된 때만 다음 두 줄을 쓴다.
 npx tsx scripts/migrate-home-intro.ts
+npx tsx scripts/migrate-home-intro.ts --apply
 npx tsx scripts/migrate-studio-info.ts
+npx tsx scripts/migrate-studio-info.ts --apply
 npx tsx scripts/migrate-studio-spaces.ts
-# 2) 실제로 만들기 — 각각 --apply
-npx tsx scripts/migrate-site-settings.ts --apply   # …나머지도 같은 방식
+npx tsx scripts/migrate-studio-spaces.ts --apply
 ```
+- 설정 문서가 이미 있으면 생성 스크립트가 건너뛴다. 소개 사진과 커리큘럼은 별도 시드 없이 기본값으로 시작한다. 배포 뒤 `/manage/contact`와 `/manage/instructors/curriculum`에서 연락처·사진·수업 내용을 확인한다.
 - 스크립트는 `NEXT_PUBLIC_SANITY_PROJECT_ID`와 `NEXT_PUBLIC_SANITY_DATASET`(생략 시 production)을 대상으로 하고, 시작할 때 `대상: <프로젝트> / <데이터셋>`을 출력한다. **그 줄이 고객의 프로젝트가 맞는지 확인한 뒤** `--apply` 한다.
 - 이미 있는 문서는 건드리지 않아서(`createIfNotExists`/`setIfMissing`) 다시 실행해도 안전하다.
 - 강사·Crew·Works는 시드가 없다. 고객이 `/manage`에서 직접 만들거나 설치자가 대신 입력한다.

@@ -24,8 +24,8 @@ npm run dev
 
 두 가지 방법으로 콘텐츠를 편집할 수 있습니다.
 
-1. **`/manage`** — 강사·Crew·Works·Studio·Contact(연락처·링크·홈페이지 소개 문구)를 설문지 형태로 고치는 간편 관리 화면. CSS나 코드를 몰라도 사용할 수 있습니다.
-2. **`/admin`** — Sanity Studio. 새 오디오 파일 업로드, 자유서식 블록, 문서 이력 복구처럼 `/manage`에서 못 하는 작업용 전문 CMS 화면입니다.
+1. **`/manage`** — 강사·Class 커리큘럼·Crew·Works·Studio·Contact(연락처·링크·홈 소개 글과 사진)를 설문지 형태로 고치는 간편 관리 화면. 항목별 변경 이력 비교와 복원도 할 수 있습니다.
+2. **`/admin`** — Sanity Studio. 새 오디오 파일 업로드, 자유서식 블록 편집처럼 `/manage`에서 못 하는 작업용 전문 CMS 화면입니다.
 
 `/manage`를 쓰려면 `MANAGE_PASSWORD`, `MANAGE_SECRET`, `SANITY_API_WRITE_TOKEN` 환경변수가 필요합니다 (`.env.example` 참고).
 사용법·구조·백업/복구·새 영역 추가 패턴은 **[MANAGE_GUIDE.md](MANAGE_GUIDE.md)** 를 보세요.
